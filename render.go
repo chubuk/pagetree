@@ -25,6 +25,8 @@ type PageData struct {
 	Breadcrumbs   []Breadcrumb
 	Content       template.HTML // sanitized HTML body
 	SiteName      string
+	Date          string
+	Menu          menuData
 
 	// Theme plumbing (used by layouts/layout-head.html).
 	ThemeAssets  string // base URL of theme assets, e.g. "/theme/assets"
@@ -146,7 +148,22 @@ func (e *Engine) buildPageData(p *Page) PageData {
 		Breadcrumbs:   crumbs,
 		ThemeAssets:   e.cfg.BaseURL + "/theme/assets",
 		ThemeVersion:  e.theme.version(),
+		SiteName:      e.siteName(),
+		Date:          p.Meta.Date,
+		Menu:          e.cachedMenu(),
 	}
+}
+
+// siteName returns the configured brand or the SiteURL host.
+func (e *Engine) siteName() string {
+	if e.cfg.SiteName != "" {
+		return e.cfg.SiteName
+	}
+	u := strings.TrimPrefix(strings.TrimPrefix(e.cfg.SiteURL, "https://"), "http://")
+	if i := strings.IndexByte(u, '/'); i >= 0 {
+		u = u[:i]
+	}
+	return u
 }
 
 // buildBreadcrumbs generates the trail from URL path.

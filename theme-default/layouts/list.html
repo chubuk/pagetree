@@ -1,11 +1,19 @@
 {{template "layouts/layout-head" .}}
-<main class="content">
-<h1>{{.Title}}</h1>
-{{if .Items}}{{if .IsBlog}}
-{{range .Items}}<article class="item"><h2><a href="{{.URL}}">{{.Title}}</a></h2>{{if .Date}}<time datetime="{{.Date}}">{{.Date}}</time>{{end}}</article>{{end}}
-{{else}}
-<ul class="items">{{range .Items}}<li><a href="{{.URL}}">{{.Title}}</a>{{if .Date}} <time datetime="{{.Date}}">{{.Date}}</time>{{end}}</li>{{end}}</ul>
-{{end}}{{else}}<p class="empty">Пока нет материалов.</p>{{end}}
-{{template "partials/pagination" .}}
+<main class="page" id="main">
+  {{template "partials/breadcrumbs" .}}
+  <h1 class="page__title">{{.Title}}</h1>
+  {{if .Items}}
+  <div class="card-grid">
+    {{range .Items}}
+    <a class="card-item" href="{{.URL}}">
+      <span class="card-item__title">{{.Title}}</span>
+      {{if .Date}}<time class="card-item__date" datetime="{{.Date}}">{{.Date}}</time>{{end}}
+    </a>
+    {{end}}
+  </div>
+  {{template "partials/pagination" .}}
+  {{else}}
+  <p class="empty">Пока нет материалов.</p>
+  {{end}}
 </main>
 {{template "layouts/layout-foot" .}}

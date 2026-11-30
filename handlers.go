@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // --- Public handlers ---
@@ -145,7 +146,7 @@ func (e *Engine) menuHandler() http.Handler {
 			http.Error(w, "метод не поддерживается", http.StatusMethodNotAllowed)
 			return
 		}
-		menu := e.buildMenu()
+		menu := e.cachedMenu()
 		w.Header().Set("Content-Type", "application/json")
 		cachePublic(w)
 		_ = json.NewEncoder(w).Encode(menu)
@@ -360,6 +361,18 @@ type menuItem struct {
 	URL   string `json:"url"`
 	Order int    `json:"order"`
 	Count int    `json:"count,omitempty"`
+}
+
+// cachedMenu rebuilds the menu at most once per 15s (nav is on every page).
+func (e *Engine) cachedMenu() menuData {
+	e.menuMu.Lock()
+	defer e.menuMu.Unlock()
+	if time.Since(e.menuAt) < 15*time.Second {
+		return e.menuData
+	}
+	e.menuData = e.buildMenu()
+	e.menuAt = time.Now()
+	return e.menuData
 }
 
 // buildMenu collects menu items from content.

@@ -9,6 +9,8 @@ import (
 	"log/slog"
 	"net/http"
 	"path/filepath"
+	"sync"
+	"time"
 )
 
 // Renderer — pluggable md→HTML converter (consumer supplies, e.g. gomarkdown).
@@ -21,6 +23,7 @@ type Config struct {
 	Root      string       // content root: pages/, news/, media/
 	DataDir   string       // service data (keys.json, robots.txt) — outside web root
 	SiteURL   string       // absolute base URL "https://site.ru" for OG/JSON-LD/sitemap
+	SiteName  string       // brand shown in the public header/footer (default: SiteURL host)
 	Renderer  Renderer     // md→HTML
 	BaseURL   string       // mount prefix, e.g. "" or "/site"
 	Log       *slog.Logger // optional, nil → no-op
@@ -37,6 +40,10 @@ type Engine struct {
 	limiter  *rateLimiter
 	theme    *theme
 	log      *slog.Logger
+
+	menuMu   sync.Mutex
+	menuData menuData
+	menuAt   time.Time
 }
 
 // New validates config and builds the engine.
