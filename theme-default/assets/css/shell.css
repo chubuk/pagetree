@@ -44,6 +44,11 @@
   transition:background-color .15s;
 }
 .header__user .btn--sm:hover{background:var(--header-control-bg-hover)}
+.theme-toggle{
+  background:var(--header-control-bg);color:var(--header-control-fg);border:0;border-radius:6px;
+  padding:8px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:34px;white-space:nowrap;
+}
+.theme-toggle:hover{background:var(--header-control-bg-hover)}
 .header__toggle{display:none;color:var(--header-toggle-fg);background:none;border:0;font-size:22px;cursor:pointer}
 
 /* Responsive header */

@@ -6,6 +6,7 @@
 <title>PageTree — Дизайн</title>
 <link rel="stylesheet" href="/theme/assets/css/tokens.css">
 <link rel="stylesheet" href="/theme/assets/css/shell.css">
+<script src="/content/admin/theme-switch.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:system-ui,-apple-system,sans-serif;background:#f5f5f5;min-height:100vh;display:flex;flex-direction:column;max-width:none;margin:0;padding:0}
@@ -54,6 +55,7 @@ iframe.preview{flex:1;border:0;background:#fff}
   </div>
   <div class="header__user">
     <span id="user-nickname"></span>
+    <button type="button" class="theme-toggle btn btn--sm">Авто</button>
     <button type="button" class="btn--sm" onclick="App.logout()">Выйти</button>
   </div>
 </nav>

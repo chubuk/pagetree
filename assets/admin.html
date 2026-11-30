@@ -6,6 +6,7 @@
 <title>PageTree — Редактор страниц</title>
 <link rel="stylesheet" href="/theme/assets/css/tokens.css">
 <link rel="stylesheet" href="/theme/assets/css/shell.css">
+<script src="/content/admin/theme-switch.js"></script>
 <link rel="stylesheet" href="vditor/index.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -90,6 +91,7 @@ body{font-family:system-ui,-apple-system,sans-serif;height:100vh;display:flex;fl
   </div>
   <div class="header__user">
     <span id="user-nickname"></span>
+    <button type="button" class="theme-toggle btn btn--sm">Авто</button>
     <button type="button" class="btn btn--sm" onclick="app.logout()">Выйти</button>
   </div>
 </nav>

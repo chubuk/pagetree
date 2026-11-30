@@ -50,39 +50,81 @@
   --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 
+/* Manual choice wins over the system scheme; "auto" sets [data-theme] to the
+   resolved value in <head>, so these two rules cover both light and dark. */
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+
 @media (prefers-color-scheme: dark){
-  :root{
-    --bg:#121417;
-    --surface:#1c1f24;
-    --surface-2:#23262b;
-    --fg:#e9ecef;
-    --muted:#adb5bd;
-    --border:#343a40;
-    --border-strong:#495057;
-    --border-input:#868e96;
+  :root:not([data-theme]){
+  --bg:#121417;
+  --surface:#1c1f24;
+  --surface-2:#23262b;
+  --fg:#e9ecef;
+  --muted:#adb5bd;
+  --border:#343a40;
+  --border-strong:#495057;
+  --border-input:#868e96;
 
-    --brand-50:#1b2340;
-    --brand-100:#233061;
-    --brand-500:#4c6ef5;
-    --brand-600:#5c7cfa;
-    --brand-700:#748ffc;
+  --brand-50:#1b2340;
+  --brand-100:#233061;
+  --brand-500:#4c6ef5;
+  --brand-600:#5c7cfa;
+  --brand-700:#748ffc;
 
-    --success:#51cf66;  --success-bg:#243428;  --success-fill:#2f9e44;
-    --warning:#ffa94d;  --warning-bg:#3a3228;  --warning-fill:#e8590c;
-    --danger:#ff6b6b;   --danger-bg:#3a2828;   --danger-fill:#e03131;
-    --info:#4dabf7;     --info-bg:#20303f;     --info-fill:#1c7ed6;
+  --success:#51cf66;  --success-bg:#243428;  --success-fill:#2f9e44;
+  --warning:#ffa94d;  --warning-bg:#3a3228;  --warning-fill:#e8590c;
+  --danger:#ff6b6b;   --danger-bg:#3a2828;   --danger-fill:#e03131;
+  --info:#4dabf7;     --info-bg:#20303f;     --info-fill:#1c7ed6;
 
-    --header-bg:#1c1f24;
-    --header-fg:#e9ecef;
-    --nav-fg:#adb5bd;
-    --nav-active-bg:#2b2f36;
-    --header-control-bg:#2b2f36;
-    --header-control-fg:#e9ecef;
-    --header-control-bg-hover:#343a40;
-    --header-toggle-fg:#e9ecef;
-    --nav-panel-bg:#1c1f24;
+  --header-bg:#1c1f24;
+  --header-fg:#e9ecef;
+  --nav-fg:#adb5bd;
+  --nav-active-bg:#2b2f36;
+  --header-control-bg:#2b2f36;
+  --header-control-fg:#e9ecef;
+  --header-control-bg-hover:#343a40;
+  --header-toggle-fg:#e9ecef;
+  --nav-panel-bg:#1c1f24;
 
-    --shadow-sm:0 1px 3px rgba(0,0,0,.4);
-    --shadow-md:0 4px 12px rgba(0,0,0,.5);
+  --shadow-sm:0 1px 3px rgba(0,0,0,.4);
+  --shadow-md:0 4px 12px rgba(0,0,0,.5);
   }
+}
+
+/* Same palette as the @media block above — keep the two in sync. */
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#121417;
+  --surface:#1c1f24;
+  --surface-2:#23262b;
+  --fg:#e9ecef;
+  --muted:#adb5bd;
+  --border:#343a40;
+  --border-strong:#495057;
+  --border-input:#868e96;
+
+  --brand-50:#1b2340;
+  --brand-100:#233061;
+  --brand-500:#4c6ef5;
+  --brand-600:#5c7cfa;
+  --brand-700:#748ffc;
+
+  --success:#51cf66;  --success-bg:#243428;  --success-fill:#2f9e44;
+  --warning:#ffa94d;  --warning-bg:#3a3228;  --warning-fill:#e8590c;
+  --danger:#ff6b6b;   --danger-bg:#3a2828;   --danger-fill:#e03131;
+  --info:#4dabf7;     --info-bg:#20303f;     --info-fill:#1c7ed6;
+
+  --header-bg:#1c1f24;
+  --header-fg:#e9ecef;
+  --nav-fg:#adb5bd;
+  --nav-active-bg:#2b2f36;
+  --header-control-bg:#2b2f36;
+  --header-control-fg:#e9ecef;
+  --header-control-bg-hover:#343a40;
+  --header-toggle-fg:#e9ecef;
+  --nav-panel-bg:#1c1f24;
+
+  --shadow-sm:0 1px 3px rgba(0,0,0,.4);
+  --shadow-md:0 4px 12px rgba(0,0,0,.5);
 }

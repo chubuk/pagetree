@@ -31,6 +31,12 @@ img{max-width:100%;height:auto}
   transition:background-color .15s,color .15s;
 }
 .site-nav__link:hover{background:var(--nav-active-bg);color:var(--header-fg);text-decoration:none}
+.site-footer__nav .theme-toggle{
+  background:transparent;border:1px solid var(--border-strong);border-radius:6px;
+  color:inherit;padding:4px 8px;font:inherit;font-size:.85rem;cursor:pointer;
+  min-height:30px;white-space:nowrap;
+}
+.site-footer__nav .theme-toggle:hover{background:var(--surface);color:var(--fg)}
 .site-nav__more{position:relative}
 .site-nav__more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
 .site-nav__more>summary::-webkit-details-marker{display:none}
