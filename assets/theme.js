@@ -113,7 +113,9 @@
   function logout() {
     ['token', 'nickname', 'role', 'user_id', 'impersonating', 'admin_token', 'admin_user_id', 'admin_nickname', 'admin_role']
       .forEach((k) => localStorage.removeItem(k));
-    window.location.href = '/login';
+    // Явный выход — на публичную главную (вход теперь там); истёкшая сессия
+    // остаётся на /login, где показывается сообщение.
+    window.location.href = '/';
   }
 
   window.app = { save, resetTheme, refreshPreview, logout };

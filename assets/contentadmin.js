@@ -526,7 +526,9 @@
       .forEach((k) => localStorage.removeItem(k));
     sessionStorage.removeItem('return_to');
     sessionStorage.removeItem('autologin_retry');
-    window.location.href = '/login';
+    // Явный выход — на публичную главную (вход теперь там); истёкшая сессия
+    // остаётся на /login, где показывается сообщение.
+    window.location.href = '/';
   }
 
   function downloadMD() {
