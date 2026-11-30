@@ -2,8 +2,16 @@
   <div class="site-header__inner">
     <a class="site-brand" href="/">{{if .SiteName}}{{.SiteName}}{{else}}Главная{{end}}</a>
     <nav class="site-nav" aria-label="Основная навигация">
-      {{range .Menu.Pages}}<a class="site-nav__link" href="{{.URL}}">{{.Title}}</a>{{end}}
-      {{range .Menu.News}}<a class="site-nav__link" href="{{.URL}}">{{.Title}}</a>{{end}}
+      {{range .Menu.Visible}}<a class="site-nav__link" href="{{.URL}}">{{.Title}}</a>{{end}}
+      {{if .Menu.HasNews}}<a class="site-nav__link" href="/news/">Блог</a>{{end}}
+      {{if .Menu.More}}
+      <details class="site-nav__more">
+        <summary class="site-nav__link">Ещё <span aria-hidden="true">▾</span></summary>
+        <div class="site-nav__more-panel">
+          {{range .Menu.More}}<a class="site-nav__link" href="{{.URL}}">{{.Title}}</a>{{end}}
+        </div>
+      </details>
+      {{end}}
     </nav>
   </div>
 </header>

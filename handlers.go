@@ -354,7 +354,15 @@ func queryPage(r *http.Request) int {
 type menuData struct {
 	Pages []menuItem `json:"pages"`
 	News  []menuItem `json:"news_sections"`
+
+	// Nav rendering (computed): top-level items split to keep the header tidy.
+	Visible []menuItem `json:"-"`
+	More    []menuItem `json:"-"`
+	HasNews bool       `json:"-"`
 }
+
+// menuMaxTop — max top-level nav items incl. the "Блог" link and "Ещё".
+const menuMaxTop = 6
 
 type menuItem struct {
 	Title string `json:"title"`
@@ -393,6 +401,7 @@ func (e *Engine) buildMenu() menuData {
 
 	// News sections
 	newsTree, _ := e.store.ListTree("news")
+	menu.HasNews = len(newsTree) > 0
 	for _, entry := range newsTree {
 		if entry.Type != "dir" {
 			continue
@@ -403,7 +412,10 @@ func (e *Engine) buildMenu() menuData {
 		}
 		var items []ContentEntry
 		collectPages(entry.Children, &items)
-		title := sec.Title
+		title := sec.MenuTitle
+		if title == "" {
+			title = sec.Title
+		}
 		if title == "" {
 			title = entry.Title
 		}
@@ -420,6 +432,18 @@ func (e *Engine) buildMenu() menuData {
 		}
 		return menu.News[i].Title < menu.News[j].Title
 	})
+
+	// Split page items so the header stays tidy: keep room for "Блог" and "Ещё".
+	budget := menuMaxTop
+	if menu.HasNews {
+		budget-- // the blog link
+	}
+	if len(pages) <= budget {
+		menu.Visible = pages
+	} else {
+		menu.Visible = pages[:budget-1] // reserve one slot for "Ещё"
+		menu.More = pages[budget-1:]
+	}
 	return menu
 }
 
@@ -429,8 +453,12 @@ func collectMenuItems(entries []ContentEntry, s *Store, out *[]menuItem) {
 		if e.Type == "page" || e.Type == "news" {
 			p, err := s.ReadPage(e.Path)
 			if err == nil && p.Meta.Menu {
+				label := p.Meta.MenuTitle
+				if label == "" {
+					label = p.Meta.Title
+				}
 				*out = append(*out, menuItem{
-					Title: p.Meta.Title,
+					Title: label,
 					URL:   p.URL,
 					Order: p.Meta.Order,
 				})

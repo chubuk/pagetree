@@ -13,14 +13,15 @@ import (
 
 // PageMeta — sidecar JSON fields for a page/news entry.
 type PageMeta struct {
-	Title    string    `json:"title"`
-	Menu     bool      `json:"menu"`
-	Order    int       `json:"order"`
-	Date     string    `json:"date,omitempty"`     // "2006-01-02"
-	Modified string    `json:"modified,omitempty"` // "2006-01-02"
-	Draft    bool      `json:"draft"`
-	Layout   string    `json:"layout,omitempty"` // theme layout override
-	SEO      SEOFields `json:"seo,omitempty"`
+	Title     string    `json:"title"`
+	Menu      bool      `json:"menu"`
+	Order     int       `json:"order"`
+	Date      string    `json:"date,omitempty"`     // "2006-01-02"
+	Modified  string    `json:"modified,omitempty"` // "2006-01-02"
+	Draft     bool      `json:"draft"`
+	Layout    string    `json:"layout,omitempty"`     // theme layout override
+	MenuTitle string    `json:"menu_title,omitempty"` // short label in the nav
+	SEO       SEOFields `json:"seo,omitempty"`
 }
 
 // SEOFields — SEO metadata in sidecar JSON.
@@ -39,9 +40,10 @@ type SEOFields struct {
 
 // SectionMeta — folder-level metadata (section.json).
 type SectionMeta struct {
-	Title string `json:"title"`
-	Order int    `json:"order"`
-	Menu  bool   `json:"menu"`
+	Title     string `json:"title"`
+	MenuTitle string `json:"menu_title,omitempty"`
+	Order     int    `json:"order"`
+	Menu      bool   `json:"menu"`
 }
 
 // Page — a loaded page: raw markdown + parsed meta.
