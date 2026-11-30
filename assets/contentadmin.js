@@ -185,6 +185,7 @@
 
   function setMeta(meta) {
     document.getElementById('meta-title').value = meta.title || '';
+    document.getElementById('meta-menu-title').value = meta.menu_title || '';
     document.getElementById('meta-menu').checked = !!meta.menu;
     document.getElementById('meta-order').value = meta.order || 0;
     document.getElementById('meta-date').value = meta.date || '';
@@ -204,6 +205,7 @@
   function getMeta() {
     return {
       title: document.getElementById('meta-title').value,
+      menu_title: (document.getElementById('meta-menu-title').value || '').trim() || undefined,
       menu: document.getElementById('meta-menu').checked,
       order: parseInt(document.getElementById('meta-order').value) || 0,
       date: document.getElementById('meta-date').value,
@@ -329,6 +331,7 @@
     const dir = currentPath.replace(/\/[^/]+\.md$/, '');
     const sec = {
       title: document.getElementById('sec-title').value,
+      menu_title: (document.getElementById('sec-menu-title').value || '').trim() || undefined,
       order: parseInt(document.getElementById('sec-order').value) || 0,
       menu: document.getElementById('sec-menu').checked,
     };
@@ -345,10 +348,12 @@
       const data = await api('GET', '/file?path=' + encodeURIComponent(dir + '/section.json'));
       const sec = JSON.parse(data.content);
       document.getElementById('sec-title').value = sec.title || '';
+      document.getElementById('sec-menu-title').value = sec.menu_title || '';
       document.getElementById('sec-order').value = sec.order || 0;
       document.getElementById('sec-menu').checked = !!sec.menu;
     } catch {
       document.getElementById('sec-title').value = '';
+      document.getElementById('sec-menu-title').value = '';
       document.getElementById('sec-order').value = 0;
       document.getElementById('sec-menu').checked = false;
     }
