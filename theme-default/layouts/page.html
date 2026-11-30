@@ -2,7 +2,6 @@
 <main class="page" id="main">
   <article class="article">
     {{template "partials/breadcrumbs" .}}
-    <h1 class="article__title">{{.Title}}</h1>
     {{if .Date}}<time class="article__date" datetime="{{.Date}}">{{.Date}}</time>{{end}}
     <div class="content">{{.Content}}</div>
   </article>
