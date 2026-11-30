@@ -42,6 +42,7 @@ content/
   "date": "2026-11-01",
   "modified": "2026-11-14",
   "draft": false,
+  "layout": "landing",
   "seo": {
     "meta_title": "О нас — компания N",
     "meta_description": "Краткое описание для поисковиков",
@@ -56,6 +57,8 @@ content/
   }
 }
 ```
+
+`layout` (опционально) — макет темы: `layouts/<layout>.html`. Если файла нет — `layouts/page.html`. Имя только `[a-z0-9_-]` (traversal запрещён).
 
 ## Section.json (метаданные папки)
 

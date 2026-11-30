@@ -26,11 +26,14 @@ func main() {
     http.Handle("GET /pages/", engine.PageHandler())
     http.Handle("GET /news/", engine.NewsHandler())
     http.Handle("GET /media/", engine.MediaHandler())
+    http.Handle("GET /theme/assets/", engine.ThemeHandler()) // theme CSS/images
     http.Handle("GET /api/content/menu", engine.MenuHandler())
 
     // Admin — wrap with your auth middleware
     http.Handle("/api/admin/content/", myAuthMW(engine.ContentAPI()))
     http.Handle("/api/admin/content/keys/", myAuthMW(engine.KeysAPI()))
+    // Theme editor — super-admin ONLY (templates are trusted HTML)
+    http.Handle("/api/admin/theme/", superAdminMW(http.StripPrefix("/api/admin/theme", engine.ThemeAPI())))
     http.Handle("/content/admin/", engine.AdminUIHandler())
 
     // Agent API — REST (Bearer ptk_*)
@@ -84,6 +87,7 @@ content/
   "date": "2026-11-01",
   "modified": "2026-11-14",
   "draft": false,
+  "layout": "landing",
   "seo": {
     "meta_title": "About us — Company N",
     "meta_description": "Brief description",
@@ -94,7 +98,39 @@ content/
 }
 ```
 
+`layout` (optional) selects a theme layout `layouts/<layout>.html`; falls back to `layouts/page.html`.
+
 See [docs/CONTENT.md](docs/CONTENT.md) (Russian)
+
+## Design templates (theme)
+
+The look of pages is defined by files in `content/theme/` (when absent, the built-in default theme is used). Engine: stdlib `html/template`, compiled once and recompiled on file change — no restart.
+
+```
+content/theme/
+  layouts/
+    layout-head.html   # top of the shell: <head>, theme styles
+    layout-foot.html   # bottom of the shell
+    page.html          # article:  {{template "layouts/layout-head" .}} … {{template "layouts/layout-foot" .}}
+    list.html          # listings (pages/news), branches on .IsBlog
+    404.html  500.html
+  partials/
+    breadcrumbs.html  pagination.html
+  assets/css/
+    tokens.css         # :root (light) + @media(dark) — SINGLE source of colours/shadows. No element rules
+    shell.css          # admin shell: header/nav/buttons (shared by pagetree admin and SPA)
+    main.css           # public content: body/.content/.breadcrumbs/.items/.pagination
+```
+
+Rules:
+- template name = path without `.html` (`layouts/page`, `partials/breadcrumbs`); names must be unique;
+- colours/shadows/radii are tokens in `assets/css/tokens.css` (`:root` + `prefers-color-scheme: dark`) — editing a token restyles both the site and the admin UI;
+- `main.css` is loaded by public pages only, `shell.css` by admin pages;
+- templates auto-escape; no filesystem/env/process access (fixed FuncMap allowlist);
+- custom page: `layouts/<layout>.html` + `"layout": "<layout>"` in the sidecar;
+- assets are served at `/theme/assets/…` (`engine.ThemeHandler()`), extensions from an allowlist (`css`, images, fonts).
+
+Theme editor (`/content/admin/theme.html`, "Design" tab): file list, `.html`/`.css` editor, Save (template is validated **before** writing — invalid → `400`, file not written), Restore default, iframe preview. Writes go through `engine.ThemeAPI()` — you **must** wrap it with super-admin middleware; agent keys (`ptk_*`) cannot access it.
 
 ## AI keys (agent access)
 

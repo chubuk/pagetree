@@ -4,19 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PageTree — Редактор страниц</title>
+<link rel="stylesheet" href="/theme/assets/css/tokens.css">
+<link rel="stylesheet" href="/theme/assets/css/shell.css">
 <link rel="stylesheet" href="vditor/index.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,sans-serif;height:100vh;display:flex;flex-direction:column;background:#f5f5f5}
-/* Header — как в mcp-is web/static/css/style.css:14-57 */
-.header{background:#1a1a2e;color:#fff;padding:0 24px;height:56px;display:flex;align-items:center;gap:32px;position:sticky;top:0;z-index:100;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-.header__logo{font-size:18px;font-weight:700;white-space:nowrap;color:#fff!important;text-decoration:none}
-.header__nav{display:flex;gap:4px}
-.nav-link{color:#aaa;text-decoration:none;padding:8px 12px;border-radius:6px;font-size:14px;transition:all 0.15s;white-space:nowrap}
-.nav-link:hover,.nav-link.active{color:#fff;background:rgba(255,255,255,0.1)}
-.header__user{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:14px;color:#aaa}
-.header__user .btn--sm{background:rgba(255,255,255,0.1);color:#fff;border:none;border-radius:6px;padding:8px 12px;font-size:13px;cursor:pointer;transition:all 0.15s}
-.header__user .btn--sm:hover{background:rgba(255,255,255,0.2)}
+body{font-family:system-ui,-apple-system,sans-serif;height:100vh;display:flex;flex-direction:column;background:#f5f5f5;max-width:none;margin:0;padding:0}
 .toolbar{background:#fff;border-bottom:1px solid #ddd;padding:.5rem 1rem;display:flex;gap:.5rem;align-items:center}
 .toolbar button{padding:.4rem .8rem;border:1px solid #ccc;border-radius:4px;background:#fff;cursor:pointer;font-size:.85rem}
 .toolbar button:hover{background:#f0f0f0}
@@ -93,6 +86,7 @@ body{font-family:system-ui,-apple-system,sans-serif;height:100vh;display:flex;fl
     <a href="/admin/email" class="nav-link admin-link" style="display:none">Почта</a>
     <a href="/content/admin/" class="nav-link admin-link active" style="display:none">Страницы</a>
     <a href="/content/admin/keys.html" class="nav-link admin-link" style="display:none">Ключи и доступы</a>
+    <a href="/content/admin/theme.html" class="nav-link admin-link" style="display:none">Дизайн</a>
   </div>
   <div class="header__user">
     <span id="user-nickname"></span>

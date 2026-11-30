@@ -13,6 +13,9 @@
 ### GET /media/{path...}
 Статические файлы (картинки).
 
+### GET /theme/assets/{path...}
+Файлы темы: `tokens.css`, `shell.css`, `main.css`, изображения/шрифты. Allowlist расширений; `X-Content-Type-Options: nosniff`; `Cache-Control: public, max-age=0, must-revalidate` + `ETag` (304 при совпадении). Отдаётся из `content/theme/assets/`, при отсутствии файла — из встроенной темы.
+
 ### GET /api/content/menu
 JSON меню:
 ```json

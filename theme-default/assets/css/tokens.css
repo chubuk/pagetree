@@ -1,0 +1,88 @@
+/* PageTree theme — design tokens. Single source of color/typography/shadow
+   for the public site AND the admin UIs. No element rules here — this file is
+   only :root variables + the dark scheme, so linking it can never re-layout a
+   consumer. */
+:root{
+  color-scheme: light dark;
+
+  /* neutrals */
+  --bg:#f5f7fa;
+  --surface:#ffffff;
+  --surface-2:#f8f9fa;
+  --fg:#212529;
+  --muted:#5c636a;            /* 5.68:1 on --bg (WCAG AA) */
+  --border:#e9ecef;
+  --border-strong:#dee2e6;
+  --border-input:#868e96;     /* 3.32:1 — visible input/checkbox borders */
+
+  /* brand (single indigo accent) */
+  --brand-50:#edf2ff;
+  --brand-100:#dbe4ff;
+  --brand-500:#4c6ef5;
+  --brand-600:#4263eb;        /* 4.98:1 on white — button fill */
+  --brand-700:#3b5bdb;        /* 5.67:1 — links/text */
+
+  /* semantic */
+  --success:#2f9e44;  --success-bg:#ebfbee;  --success-fill:#2b8a3e;
+  --warning:#e8590c;  --warning-bg:#fff4e6;  --warning-fill:#e8590c;
+  --danger:#e03131;   --danger-bg:#fff5f5;   --danger-fill:#c92a2a;
+  --info:#1c7ed6;     --info-bg:#e7f5ff;     --info-fill:#1864ab;
+
+  /* app shell (header/nav) */
+  --header-bg:#ffffff;
+  --header-fg:#212529;
+  --nav-fg:#495057;
+  --nav-active-bg:#f1f3f5;
+  --header-control-bg:#f1f3f5;
+  --header-control-fg:#212529;
+  --header-control-bg-hover:#e9ecef;
+  --header-toggle-fg:#212529;
+  --nav-panel-bg:#ffffff;
+
+  /* elevation / shape */
+  --shadow-sm:0 1px 3px rgba(0,0,0,.08);
+  --shadow-md:0 4px 12px rgba(0,0,0,.10);
+  --radius:10px;
+  --radius-sm:6px;
+
+  /* typography */
+  --font-sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121417;
+    --surface:#1c1f24;
+    --surface-2:#23262b;
+    --fg:#e9ecef;
+    --muted:#adb5bd;
+    --border:#343a40;
+    --border-strong:#495057;
+    --border-input:#868e96;
+
+    --brand-50:#1b2340;
+    --brand-100:#233061;
+    --brand-500:#4c6ef5;
+    --brand-600:#5c7cfa;
+    --brand-700:#748ffc;
+
+    --success:#51cf66;  --success-bg:#243428;  --success-fill:#2f9e44;
+    --warning:#ffa94d;  --warning-bg:#3a3228;  --warning-fill:#e8590c;
+    --danger:#ff6b6b;   --danger-bg:#3a2828;   --danger-fill:#e03131;
+    --info:#4dabf7;     --info-bg:#20303f;     --info-fill:#1c7ed6;
+
+    --header-bg:#1c1f24;
+    --header-fg:#e9ecef;
+    --nav-fg:#adb5bd;
+    --nav-active-bg:#2b2f36;
+    --header-control-bg:#2b2f36;
+    --header-control-fg:#e9ecef;
+    --header-control-bg-hover:#343a40;
+    --header-toggle-fg:#e9ecef;
+    --nav-panel-bg:#1c1f24;
+
+    --shadow-sm:0 1px 3px rgba(0,0,0,.4);
+    --shadow-md:0 4px 12px rgba(0,0,0,.5);
+  }
+}

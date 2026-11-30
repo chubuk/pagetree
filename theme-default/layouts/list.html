@@ -1,0 +1,11 @@
+{{template "layouts/layout-head" .}}
+<main class="content">
+<h1>{{.Title}}</h1>
+{{if .Items}}{{if .IsBlog}}
+{{range .Items}}<article class="item"><h2><a href="{{.URL}}">{{.Title}}</a></h2>{{if .Date}}<time datetime="{{.Date}}">{{.Date}}</time>{{end}}</article>{{end}}
+{{else}}
+<ul class="items">{{range .Items}}<li><a href="{{.URL}}">{{.Title}}</a>{{if .Date}} <time datetime="{{.Date}}">{{.Date}}</time>{{end}}</li>{{end}}</ul>
+{{end}}{{else}}<p class="empty">Пока нет материалов.</p>{{end}}
+{{template "partials/pagination" .}}
+</main>
+{{template "layouts/layout-foot" .}}

@@ -1,0 +1,1 @@
+{{if gt .Pages 1}}<nav class="pagination" aria-label="Постраничная навигация">{{if .PrevURL}}<a href="{{.PrevURL}}">&laquo; Назад</a>{{end}}{{range .Pagination}}{{if .Current}}<strong aria-current="page">{{.Num}}</strong>{{else}}<a href="{{.URL}}">{{.Num}}</a>{{end}}{{end}}{{if .NextURL}}<a href="{{.NextURL}}">Вперёд &raquo;</a>{{end}}</nav>{{end}}

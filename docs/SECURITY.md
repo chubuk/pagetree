@@ -33,6 +33,10 @@ Scheme allowlist для src/href: `https`, `http`, root-relative `/`, relative. 
 
 Всё остальное вырезается, включая `on*` обработчики.
 
+### Тема дизайна (запись)
+
+`ThemeAPI` (`/api/admin/theme/`) пишет `.html`/`.css` в `content/theme/`. Доступ — **только super_admin** (обёртка `jwtMW(superAdminMW(...))`). Agent-ключам `ptk_*` маршруты темы не смонтированы. Шаблон компилируется **до** записи (ошибка → `400`, файл не пишется). Шаблоны не имеют доступа к ФС/env/процессам (только allowlist FuncMap), контент экранируется автоматически.
+
 ### AI-ключи
 
 **Hash-then-store:** raw-ключ `ptk_live_<64hex>` (32 rand bytes → hex), в файле хранится только SHA-256 hex. Сверка — `crypto/subtle.ConstantTimeCompare`.

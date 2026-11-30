@@ -19,6 +19,7 @@ type PageMeta struct {
 	Date     string    `json:"date,omitempty"`     // "2006-01-02"
 	Modified string    `json:"modified,omitempty"` // "2006-01-02"
 	Draft    bool      `json:"draft"`
+	Layout   string    `json:"layout,omitempty"` // theme layout override
 	SEO      SEOFields `json:"seo,omitempty"`
 }
 
@@ -57,6 +58,7 @@ type ContentEntry struct {
 	URL      string         `json:"url,omitempty"`
 	Type     string         `json:"type"` // "page","news","section","orphan","dir"
 	Title    string         `json:"title"`
+	Date     string         `json:"date,omitempty"`
 	IsDraft  bool           `json:"is_draft,omitempty"`
 	HasMD    bool           `json:"has_md"`
 	HasJSON  bool           `json:"has_json"`
@@ -236,6 +238,13 @@ func (s *Store) WritePage(rel string, md []byte, meta *PageMeta) error {
 	}
 	// Write .json atomically
 	if meta != nil {
+		// Preserve an existing layout override when the caller (e.g. the admin
+		// form) does not send it — otherwise every page save wipes it.
+		if meta.Layout == "" {
+			if old, err := s.ReadPage(rel); err == nil {
+				meta.Layout = old.Meta.Layout
+			}
+		}
 		jsonPath := strings.TrimSuffix(abs, ".md") + ".json"
 		jd, err := json.MarshalIndent(meta, "", "  ")
 		if err != nil {
@@ -376,6 +385,7 @@ func (s *Store) listDir(abs, rel string) ([]ContentEntry, error) {
 			URL:     s.pathToURL(childRel),
 			Type:    typ,
 			Title:   meta.Title,
+			Date:    meta.Date,
 			IsDraft: meta.Draft,
 			HasMD:   true,
 			HasJSON: jsonSet[base+".json"],

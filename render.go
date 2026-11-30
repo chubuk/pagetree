@@ -1,10 +1,8 @@
 package pagetree
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
-	"html"
 	"html/template"
 	"net/url"
 	"strings"
@@ -27,6 +25,33 @@ type PageData struct {
 	Breadcrumbs   []Breadcrumb
 	Content       template.HTML // sanitized HTML body
 	SiteName      string
+
+	// Theme plumbing (used by layouts/layout-head.html).
+	ThemeAssets  string // base URL of theme assets, e.g. "/theme/assets"
+	ThemeVersion string // cache-busting version
+
+	// Listing pages (layouts/list.html).
+	Items      []ListItem
+	IsBlog     bool
+	Pagination []PageLink
+	PrevURL    string
+	NextURL    string
+	Page       int
+	Pages      int
+}
+
+// ListItem — one entry in a listing.
+type ListItem struct {
+	URL   string
+	Title string
+	Date  string
+}
+
+// PageLink — one numbered pagination link.
+type PageLink struct {
+	Num     int
+	URL     string
+	Current bool
 }
 
 // Breadcrumb — one item in the breadcrumb trail.
@@ -35,53 +60,42 @@ type Breadcrumb struct {
 	URL  string // empty for current page
 }
 
-const pageTemplate = `<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Title}}</title>
-{{if .MetaDesc}}<meta name="description" content="{{.MetaDesc}}">{{end}}
-{{if .Robots}}<meta name="robots" content="{{.Robots}}">{{end}}
-{{if .Canonical}}<link rel="canonical" href="{{.Canonical}}">{{end}}
-{{if .AlternateMD}}<link rel="alternate" type="text/markdown" href="{{.AlternateMD}}">{{end}}
-<meta property="og:title" content="{{.OgTitle}}">
-{{if .OgDescription}}<meta property="og:description" content="{{.OgDescription}}">{{end}}
-{{if .OgImage}}<meta property="og:image" content="{{.OgImage}}">{{end}}
-<meta property="og:url" content="{{.OgURL}}">
-<meta property="og:type" content="{{.OgType}}">
-<meta name="twitter:card" content="{{.TwitterCard}}">
-<meta name="twitter:title" content="{{.OgTitle}}">
-{{if .OgDescription}}<meta name="twitter:description" content="{{.OgDescription}}">{{end}}
-{{if .OgImage}}<meta name="twitter:image" content="{{.OgImage}}">{{end}}
-{{if .JSONLD}}<script type="application/ld+json">{{.JSONLD}}</script>{{end}}
-<style>
-body{font-family:system-ui,-apple-system,sans-serif;max-width:800px;margin:0 auto;padding:1rem;line-height:1.6}
-nav.breadcrumbs{font-size:.85rem;margin-bottom:1rem;opacity:.7}
-nav.breadcrumbs a{color:inherit}
-img{max-width:100%;height:auto}
-</style>
-</head>
-<body>
-{{if .Breadcrumbs}}<nav class="breadcrumbs" aria-label="Хлебные крошки">{{range $i, $b := .Breadcrumbs}}{{if $i}} / {{end}}{{if $b.URL}}<a href="{{$b.URL}}">{{$b.Name}}</a>{{else}}<span aria-current="page">{{$b.Name}}</span>{{end}}{{end}}</nav>{{end}}
-<main>
-{{.Content}}
-</main>
-</body>
-</html>`
-
-var pageTmpl = template.Must(template.New("page").Parse(pageTemplate))
-
-// renderPage produces full HTML for a page.
+// renderPage produces full HTML for a page using the active theme layout.
 func (e *Engine) renderPage(p *Page) ([]byte, error) {
-	// Sanitize body HTML
 	rawHTML, err := e.cfg.Renderer.Render(p.Markdown)
 	if err != nil {
 		return nil, fmt.Errorf("render md: %w", err)
 	}
-	cleanHTML := sanitizeHTML(string(rawHTML))
+	data := e.buildPageData(p)
+	data.Content = template.HTML(sanitizeHTML(string(rawHTML)))
+	return e.theme.render(e.layoutFor(p), data)
+}
 
-	// Build SEO fields with fallbacks
+// layoutFor picks the theme layout for a page: explicit sidecar "layout",
+// then the generic page layout.
+func (e *Engine) layoutFor(p *Page) string {
+	if l := p.Meta.Layout; l != "" && validLayoutName(l) && e.theme.hasLayout(l) {
+		return "layouts/" + l
+	}
+	return "layouts/page"
+}
+
+// validLayoutName allows [a-z0-9_-] only — blocks path traversal via sidecar.
+func validLayoutName(s string) bool {
+	if s == "" || len(s) > 64 {
+		return false
+	}
+	for _, r := range s {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' || r == '_' {
+			continue
+		}
+		return false
+	}
+	return true
+}
+
+// buildPageData assembles the SEO/breadcrumb/theme fields shared by all layouts.
+func (e *Engine) buildPageData(p *Page) PageData {
 	meta := p.Meta.SEO
 	title := meta.MetaTitle
 	if title == "" {
@@ -108,11 +122,7 @@ func (e *Engine) renderPage(p *Page) ([]byte, error) {
 		ogImage = e.cfg.SiteURL + ogImage
 	}
 	ogURL := e.cfg.SiteURL + p.URL
-
-	// Breadcrumbs from path
 	crumbs := e.buildBreadcrumbs(p)
-
-	// JSON-LD
 	jsonld := e.buildJSONLD(p, canonical, ogImage, crumbs)
 
 	alternateMD := ""
@@ -120,7 +130,7 @@ func (e *Engine) renderPage(p *Page) ([]byte, error) {
 		alternateMD = e.cfg.SiteURL + p.URL + ".md"
 	}
 
-	data := PageData{
+	return PageData{
 		Title:         title,
 		MetaDesc:      meta.MetaDescription,
 		Robots:        meta.Robots,
@@ -134,13 +144,9 @@ func (e *Engine) renderPage(p *Page) ([]byte, error) {
 		JSONLD:        template.JS(jsonld),
 		AlternateMD:   alternateMD,
 		Breadcrumbs:   crumbs,
-		Content:       template.HTML(cleanHTML),
+		ThemeAssets:   e.cfg.BaseURL + "/theme/assets",
+		ThemeVersion:  e.theme.version(),
 	}
-	var buf bytes.Buffer
-	if err := pageTmpl.Execute(&buf, data); err != nil {
-		return nil, fmt.Errorf("execute template: %w", err)
-	}
-	return buf.Bytes(), nil
 }
 
 // buildBreadcrumbs generates the trail from URL path.
@@ -170,24 +176,6 @@ func (e *Engine) buildBreadcrumbs(p *Page) []Breadcrumb {
 		}
 	}
 	return crumbs
-}
-
-// breadcrumbsHTML рендерит навигационную цепочку (для шаблонов листингов без html/template).
-func breadcrumbsHTML(crumbs []Breadcrumb) string {
-	var b strings.Builder
-	b.WriteString(`<nav class="breadcrumbs" aria-label="Хлебные крошки">`)
-	for i, c := range crumbs {
-		if i > 0 {
-			b.WriteString(" / ")
-		}
-		if c.URL != "" {
-			fmt.Fprintf(&b, `<a href="%s">%s</a>`, html.EscapeString(c.URL), html.EscapeString(c.Name))
-		} else {
-			fmt.Fprintf(&b, `<span aria-current="page">%s</span>`, html.EscapeString(c.Name))
-		}
-	}
-	b.WriteString(`</nav>`)
-	return b.String()
 }
 
 // buildJSONLD generates structured data for the page.
@@ -229,7 +217,9 @@ func (e *Engine) buildJSONLD(p *Page, canonical, ogImage string, crumbs []Breadc
 		}
 	}
 	b, _ := json.Marshal(schema)
-	return string(b)
+	// Harden against </script> breakout: JSON is safe inside <script> if we
+	// escape the sequence that would close the element.
+	return strings.ReplaceAll(string(b), "</", "<\\/")
 }
 
 // sanitizeHTML — allowlist-based HTML sanitizer.

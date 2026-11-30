@@ -1,0 +1,1 @@
+{{if .Breadcrumbs}}<nav class="breadcrumbs" aria-label="Хлебные крошки">{{range $i, $b := .Breadcrumbs}}{{if $i}} / {{end}}{{if $b.URL}}<a href="{{$b.URL}}">{{$b.Name}}</a>{{else}}<span aria-current="page">{{$b.Name}}</span>{{end}}{{end}}</nav>{{end}}

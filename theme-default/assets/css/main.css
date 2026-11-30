@@ -1,0 +1,24 @@
+/* PageTree theme — public content styles. Assumes tokens.css is loaded first.
+   This file is NOT loaded by the admin UIs (it sets body layout). */
+body{
+  font-family:var(--font-sans);
+  max-width:800px;
+  margin:0 auto;
+  padding:1rem;
+  line-height:1.6;
+  color:var(--fg);
+  background:var(--bg);
+}
+img{max-width:100%;height:auto}
+a{color:var(--brand-700)}
+nav.breadcrumbs{font-size:.85rem;margin-bottom:1rem;color:var(--muted)}
+nav.breadcrumbs a{color:inherit}
+.content h1,.content h2,.content h3{line-height:1.25}
+.items{padding-left:1.2rem}
+.items li{margin:.25rem 0}
+.item{margin-bottom:1.5rem;border-bottom:1px solid var(--border);padding-bottom:1rem}
+.item h2{margin:0 0 .25rem}
+.item time{font-size:.85rem;color:var(--muted)}
+.empty{color:var(--muted)}
+.pagination{margin-top:1.5rem;display:flex;gap:.5rem;flex-wrap:wrap}
+.pagination a,.pagination strong{text-decoration:none}

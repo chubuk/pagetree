@@ -26,11 +26,14 @@ func main() {
     http.Handle("GET /pages/", engine.PageHandler())
     http.Handle("GET /news/", engine.NewsHandler())
     http.Handle("GET /media/", engine.MediaHandler())
+    http.Handle("GET /theme/assets/", engine.ThemeHandler()) // CSS/картинки темы
     http.Handle("GET /api/content/menu", engine.MenuHandler())
 
     // Админка — обернуть своей auth middleware
     http.Handle("/api/admin/content/", myAuthMW(engine.ContentAPI()))
     http.Handle("/api/admin/content/keys/", myAuthMW(engine.KeysAPI()))
+    // Редактор темы — ТОЛЬКО super-admin (шаблоны = доверенный HTML)
+    http.Handle("/api/admin/theme/", superAdminMW(http.StripPrefix("/api/admin/theme", engine.ThemeAPI())))
     http.Handle("/content/admin/", engine.AdminUIHandler())
 
     // Agent API — REST (Bearer ptk_*)
@@ -84,6 +87,7 @@ content/
   "date": "2026-11-01",
   "modified": "2026-11-14",
   "draft": false,
+  "layout": "landing",
   "seo": {
     "meta_title": "О нас — компания N",
     "meta_description": "Краткое описание",
@@ -95,6 +99,38 @@ content/
 ```
 
 Подробнее: [docs/CONTENT.md](docs/CONTENT.md)
+
+Поле `layout` выбирает макет из темы (см. ниже); при отсутствии — `layouts/page`.
+
+## Шаблоны дизайна (тема)
+
+Дизайн страниц задаётся файлами темы в `content/theme/` (если каталога нет — встроенная тема по умолчанию). Движок — стандартный `html/template`, компилируется один раз и пере-собирается при изменении файлов (без рестарта).
+
+```
+content/theme/
+  layouts/
+    layout-head.html   # верх каркаса: <head>, стили темы
+    layout-foot.html   # низ каркаса
+    page.html          # статья:  {{template "layouts/layout-head" .}} … {{template "layouts/layout-foot" .}}
+    list.html          # листинги (страницы/новости), ветвление по .IsBlog
+    404.html  500.html
+  partials/
+    breadcrumbs.html  pagination.html
+  assets/css/
+    tokens.css         # :root (свет) + @media(dark) — ЕДИНЫЙ источник цветов/теней. Без element-правил
+    shell.css          # каркас админки: header/nav/кнопки (общий для pagetree-админки и SPA)
+    main.css           # публичный контент: body/.content/.breadcrumbs/.items/.pagination
+```
+
+Правила:
+- имя шаблона = путь без `.html` (`layouts/page`, `partials/breadcrumbs`); имена уникальны;
+- цвета/тени/радиусы — токены в `assets/css/tokens.css` (`:root` + `prefers-color-scheme: dark`); правка токена меняет и сайт, и админку;
+- `main.css` грузят только публичные страницы, `shell.css` — админки (см. `layout-head.html` и admin-страницы);
+- шаблоны экранируются автоматически; произвольный код/файлы/среда недоступны;
+- своя страница: `layouts/<layout>.html` + `"layout": "<layout>"` в sidecar;
+- ассеты отдаются с `/theme/assets/…` (`engine.ThemeHandler()`), расширения — из allowlist (`css`, изображения, шрифты).
+
+Редактирование из админки (`/content/admin/theme.html`, вкладка «Дизайн»): список файлов темы, редактор `.html`/`.css`, «Сохранить» (шаблон валидируется **до** записи — не компилируется → `400` и файл не пишется), «Восстановить дефолт» (копирует встроенную тему на диск), предпросмотр в iframe. Запись идёт через `engine.ThemeAPI()` — **обязательно** оберните её super-admin middleware; agent-ключам `ptk_*` этот API недоступен.
 
 ## AI-ключи (доступ агентов)
 

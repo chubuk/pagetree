@@ -2,10 +2,10 @@ package pagetree
 
 import (
 	"encoding/json"
-	"fmt"
 	"mime"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -206,162 +206,128 @@ func (e *Engine) serveFile(w http.ResponseWriter, r *http.Request, rel string) {
 
 // servePageListing renders a paginated listing of pages.
 func (e *Engine) servePageListing(w http.ResponseWriter, r *http.Request, root string) {
-	page := queryPage(r)
-	perPage := 10
+	page, perPage := queryPage(r), 10
 	tree, _ := e.store.ListTree(root)
-	var items []ContentEntry
-	collectPages(tree, &items)
-	sort.Slice(items, func(i, j int) bool {
-		return items[i].Title < items[j].Title
-	})
-	total := len(items)
-	start := (page - 1) * perPage
-	if start > total {
-		start = total
-	}
-	end := start + perPage
-	if end > total {
-		end = total
-	}
-	paged := items[start:end]
+	var entries []ContentEntry
+	collectPages(tree, &entries)
+	sort.Slice(entries, func(i, j int) bool { return entries[i].Title < entries[j].Title })
 
 	sec, _ := e.store.ReadSection(root)
 	title := sec.Title
 	if title == "" {
 		title = "Страницы"
 	}
-
-	var b strings.Builder
-	fmt.Fprintf(&b, `<!DOCTYPE html><html><head><meta charset="utf-8"><title>%s</title>
-<style>body{font-family:system-ui,sans-serif;max-width:800px;margin:0 auto;padding:1rem}
-.pagination a{margin:0 .5rem;text-decoration:none;color:#0066cc}
-nav.breadcrumbs{font-size:.85rem;margin-bottom:1rem;opacity:.7}
-nav.breadcrumbs a{color:inherit}</style></head><body>`, title)
-	b.WriteString(breadcrumbsHTML(e.buildBreadcrumbs(&Page{URL: "/" + root, Meta: PageMeta{Title: title}})))
-	fmt.Fprintf(&b, `<h1>%s</h1><ul>`, title)
-	for _, item := range paged {
-		fmt.Fprintf(&b, `<li><a href="%s">%s</a></li>`, item.URL, item.Title)
+	paged := pageSlice(entries, page, perPage)
+	items := make([]ListItem, 0, len(paged))
+	for _, it := range paged {
+		items = append(items, ListItem{URL: it.URL, Title: it.Title})
 	}
-	b.WriteString(`</ul>`)
-	writePagination(&b, page, total, perPage)
-	b.WriteString(`</body></html>`)
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	cachePublic(w)
-	_, _ = w.Write([]byte(b.String()))
+	e.serveListing(w, title, "/"+root, items, false, page, len(entries), perPage)
 }
 
 // serveBlogListing renders the blog feed (all news, date DESC).
 func (e *Engine) serveBlogListing(w http.ResponseWriter, r *http.Request) {
-	page := queryPage(r)
-	perPage := 10
-	tree, _ := e.store.ListTree("news")
-	var items []ContentEntry
-	collectPages(tree, &items)
-	// Sort by date DESC (from meta — need to load)
-	type newsItem struct {
-		ContentEntry
-		Date string
+	page, perPage := queryPage(r), 10
+	all := e.collectDatedPages("news")
+	paged := pageSlice(all, page, perPage)
+	items := make([]ListItem, 0, len(paged))
+	for _, n := range paged {
+		items = append(items, ListItem{URL: n.URL, Title: n.Title, Date: n.Date})
 	}
-	var news []newsItem
-	for _, item := range items {
-		p, _ := e.store.ReadPage(item.Path)
-		if p == nil || p.Meta.Draft {
-			continue
-		}
-		news = append(news, newsItem{ContentEntry: item, Date: p.Meta.Date})
-	}
-	sort.Slice(news, func(i, j int) bool {
-		return news[i].Date > news[j].Date
-	})
-	total := len(news)
-	start := (page - 1) * perPage
-	if start > total {
-		start = total
-	}
-	end := start + perPage
-	if end > total {
-		end = total
-	}
-
-	var b strings.Builder
-	b.WriteString(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Новости</title>
-<style>body{font-family:system-ui,sans-serif;max-width:800px;margin:0 auto;padding:1rem}
-.pagination a{margin:0 .5rem;text-decoration:none;color:#0066cc}
-nav.breadcrumbs{font-size:.85rem;margin-bottom:1rem;opacity:.7}
-nav.breadcrumbs a{color:inherit}
-article{margin-bottom:1.5rem;border-bottom:1px solid #eee;padding-bottom:1rem}</style></head><body>`)
-	b.WriteString(breadcrumbsHTML(e.buildBreadcrumbs(&Page{URL: "/news", Meta: PageMeta{Title: "Новости"}})))
-	b.WriteString(`<h1>Новости</h1>`)
-	for _, n := range news[start:end] {
-		fmt.Fprintf(&b, `<article><h2><a href="%s">%s</a></h2>`, n.URL, n.Title)
-		if n.Date != "" {
-			fmt.Fprintf(&b, `<time>%s</time>`, n.Date)
-		}
-		b.WriteString(`</article>`)
-	}
-	writePagination(&b, page, total, perPage)
-	b.WriteString(`</body></html>`)
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	cachePublic(w)
-	_, _ = w.Write([]byte(b.String()))
+	e.serveListing(w, "Новости", "/news", items, true, page, len(all), perPage)
 }
 
 // serveSectionListing renders a section listing with pagination.
 func (e *Engine) serveSectionListing(w http.ResponseWriter, r *http.Request, section string) {
-	page := queryPage(r)
-	perPage := 10
-	tree, _ := e.store.ListTree("news/" + section)
-	var items []ContentEntry
-	collectPages(tree, &items)
-	// Load dates and sort DESC
-	type newsItem struct {
-		ContentEntry
-		Date string
-	}
-	var news []newsItem
-	for _, item := range items {
-		p, _ := e.store.ReadPage(item.Path)
-		if p == nil || p.Meta.Draft {
-			continue
-		}
-		news = append(news, newsItem{ContentEntry: item, Date: p.Meta.Date})
-	}
-	sort.Slice(news, func(i, j int) bool {
-		return news[i].Date > news[j].Date
-	})
-	total := len(news)
-	start := (page - 1) * perPage
-	if start > total {
-		start = total
-	}
-	end := start + perPage
-	if end > total {
-		end = total
-	}
+	page, perPage := queryPage(r), 10
+	all := e.collectDatedPages("news/" + section)
 
 	sec, _ := e.store.ReadSection("news/" + section)
 	title := sec.Title
 	if title == "" {
 		title = section
 	}
-
-	var b strings.Builder
-	fmt.Fprintf(&b, `<!DOCTYPE html><html><head><meta charset="utf-8"><title>%s</title>
-<style>body{font-family:system-ui,sans-serif;max-width:800px;margin:0 auto;padding:1rem}
-.pagination a{margin:0 .5rem;text-decoration:none;color:#0066cc}
-nav.breadcrumbs{font-size:.85rem;margin-bottom:1rem;opacity:.7}
-nav.breadcrumbs a{color:inherit}</style></head><body>`, title)
-	b.WriteString(breadcrumbsHTML(e.buildBreadcrumbs(&Page{URL: "/news/" + section, Meta: PageMeta{Title: title}})))
-	fmt.Fprintf(&b, `<h1>%s</h1><ul>`, title)
-	for _, n := range news[start:end] {
-		fmt.Fprintf(&b, `<li><a href="%s">%s</a> <time>%s</time></li>`, n.URL, n.Title, n.Date)
+	paged := pageSlice(all, page, perPage)
+	items := make([]ListItem, 0, len(paged))
+	for _, n := range paged {
+		items = append(items, ListItem{URL: n.URL, Title: n.Title, Date: n.Date})
 	}
-	b.WriteString(`</ul>`)
-	writePagination(&b, page, total, perPage)
-	b.WriteString(`</body></html>`)
+	e.serveListing(w, title, "/news/"+section, items, false, page, len(all), perPage)
+}
+
+// datedPage — a page plus its meta date, for date-sorted listings.
+type datedPage struct {
+	ContentEntry
+	Date string
+}
+
+// collectDatedPages flattens a subtree into non-draft pages sorted by date DESC.
+// Uses the tree only (title/date/draft come from the sidecar already read by
+// listDir) — no per-item markdown reads.
+func (e *Engine) collectDatedPages(root string) []datedPage {
+	tree, _ := e.store.ListTree(root)
+	var entries []ContentEntry
+	collectPages(tree, &entries)
+	out := make([]datedPage, 0, len(entries))
+	for _, item := range entries {
+		if item.IsDraft {
+			continue
+		}
+		out = append(out, datedPage{ContentEntry: item, Date: item.Date})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Date > out[j].Date })
+	return out
+}
+
+// serveListing renders any listing through the layouts/list theme layout.
+func (e *Engine) serveListing(w http.ResponseWriter, title, crumbURL string, items []ListItem, isBlog bool, page, total, perPage int) {
+	pages := (total + perPage - 1) / perPage
+	if pages < 1 {
+		pages = 1
+	}
+	data := e.buildPageData(&Page{URL: crumbURL, Meta: PageMeta{Title: title}})
+	data.JSONLD = "" // listings are not articles
+	data.Items = items
+	data.IsBlog = isBlog
+	data.Page = page
+	data.Pages = pages
+	for i := 1; i <= pages; i++ {
+		data.Pagination = append(data.Pagination, PageLink{
+			Num: i, URL: "?page=" + strconv.Itoa(i), Current: i == page,
+		})
+	}
+	if page > 1 {
+		data.PrevURL = "?page=" + strconv.Itoa(page-1)
+	}
+	if page < pages {
+		data.NextURL = "?page=" + strconv.Itoa(page+1)
+	}
+
+	b, err := e.theme.render("layouts/list", data)
+	if err != nil {
+		e.log.Error("render listing", "title", title, "error", err)
+		e.serve500(w)
+		return
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	cachePublic(w)
-	_, _ = w.Write([]byte(b.String()))
+	_, _ = w.Write(b)
+}
+
+// pageSlice returns the [page] window of items (1-based page).
+func pageSlice[T any](items []T, page, perPage int) []T {
+	start := (page - 1) * perPage
+	if start < 0 {
+		start = 0
+	}
+	if start > len(items) {
+		start = len(items)
+	}
+	end := start + perPage
+	if end > len(items) {
+		end = len(items)
+	}
+	return items[start:end]
 }
 
 // collectPages flattens ContentEntry tree to leaf pages.
@@ -381,29 +347,6 @@ func queryPage(r *http.Request) int {
 		return 1
 	}
 	return p
-}
-
-// writePagination renders pagination links.
-func writePagination(b *strings.Builder, page, total, perPage int) {
-	pages := (total + perPage - 1) / perPage
-	if pages <= 1 {
-		return
-	}
-	b.WriteString(`<nav class="pagination">`)
-	if page > 1 {
-		fmt.Fprintf(b, `<a href="?page=%d">&laquo; Назад</a>`, page-1)
-	}
-	for i := 1; i <= pages; i++ {
-		if i == page {
-			fmt.Fprintf(b, `<strong>%d</strong>`, i)
-		} else {
-			fmt.Fprintf(b, `<a href="?page=%d">%d</a>`, i, i)
-		}
-	}
-	if page < pages {
-		fmt.Fprintf(b, `<a href="?page=%d">Вперёд &raquo;</a>`, page+1)
-	}
-	b.WriteString(`</nav>`)
 }
 
 // menuData — JSON structure for the menu endpoint.
@@ -484,10 +427,72 @@ func collectMenuItems(entries []ContentEntry, s *Store, out *[]menuItem) {
 	}
 }
 
-// serve404 renders a simple 404 page.
+// serve404 renders the theme 404 layout (falls back to plain HTML).
 func (e *Engine) serve404(w http.ResponseWriter, r *http.Request) {
+	data := e.buildPageData(&Page{URL: "/404", Meta: PageMeta{Title: "404 — Страница не найдена"}})
+	data.JSONLD = ""
+	data.Breadcrumbs = []Breadcrumb{{Name: "Главная", URL: "/"}}
+	b, err := e.theme.render("layouts/404", data)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusNotFound)
-	_, _ = w.Write([]byte(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>404</title></head>
-<body><h1>404 — Страница не найдена</h1><p><a href="/">На главную</a></p></body></html>`))
+	if err != nil {
+		_, _ = w.Write([]byte(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>404</title></head>` +
+			`<body><h1>404 — Страница не найдена</h1></body></html>`))
+		return
+	}
+	_, _ = w.Write(b)
+}
+
+// serve500 renders a 500 from the embedded default theme, so a broken on-disk
+// theme cannot break the error page itself.
+func (e *Engine) serve500(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusInternalServerError)
+	_, _ = w.Write(renderEmbedded("layouts/500"))
+}
+
+// themeAssetHandler serves GET /theme/assets/{path...} (CSS, images, fonts).
+func (e *Engine) themeAssetHandler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "метод не поддерживается", http.StatusMethodNotAllowed)
+			return
+		}
+		rel := strings.TrimPrefix(r.URL.Path, "/theme/assets/")
+		rel = strings.TrimPrefix(path.Clean("/"+rel), "/")
+		if rel == "" {
+			http.NotFound(w, r)
+			return
+		}
+		ext := strings.ToLower(path.Ext(rel))
+		if !allowedThemeAsset[ext] {
+			http.NotFound(w, r)
+			return
+		}
+		b, err := e.theme.readAsset(rel)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		if ct := mime.TypeByExtension(ext); ct != "" {
+			w.Header().Set("Content-Type", ct)
+		}
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		// Revalidate on every use so a theme edit is visible immediately, but
+		// still 304-able via ETag (theme version = hash of all theme files).
+		w.Header().Set("Cache-Control", "public, max-age=0, must-revalidate")
+		w.Header().Set("ETag", `"`+e.theme.version()+`"`)
+		if r.Header.Get("If-None-Match") == `"`+e.theme.version()+`"` {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		_, _ = w.Write(b)
+	})
+}
+
+// allowedThemeAsset — extensions servable from content/theme/assets.
+var allowedThemeAsset = map[string]bool{
+	".css": true, ".svg": true, ".png": true, ".jpg": true, ".jpeg": true,
+	".webp": true, ".gif": true, ".ico": true,
+	".woff": true, ".woff2": true, ".ttf": true,
 }

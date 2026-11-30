@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"path/filepath"
 )
 
 // Renderer — pluggable md→HTML converter (consumer supplies, e.g. gomarkdown).
@@ -34,6 +35,7 @@ type Engine struct {
 	store    *Store
 	keystore *KeyStore
 	limiter  *rateLimiter
+	theme    *theme
 	log      *slog.Logger
 }
 
@@ -53,6 +55,10 @@ func New(cfg Config) (*Engine, error) {
 	if err != nil {
 		return nil, fmt.Errorf("pagetree: store: %w", err)
 	}
+	th, err := newTheme(filepath.Join(cfg.Root, "theme"), log)
+	if err != nil {
+		return nil, fmt.Errorf("pagetree: theme: %w", err)
+	}
 	var ks *KeyStore
 	if cfg.DataDir != "" {
 		ks, err = NewKeyStore(cfg.DataDir, cfg.MasterKey, cfg.PrevKey)
@@ -60,7 +66,7 @@ func New(cfg Config) (*Engine, error) {
 			return nil, fmt.Errorf("pagetree: keystore: %w", err)
 		}
 	}
-	return &Engine{cfg: cfg, store: s, keystore: ks, limiter: newRateLimiter(), log: log}, nil
+	return &Engine{cfg: cfg, store: s, theme: th, keystore: ks, limiter: newRateLimiter(), log: log}, nil
 }
 
 // PageHandler — GET /pages/{path...} (public).
@@ -74,6 +80,12 @@ func (e *Engine) MenuHandler() http.Handler { return e.menuHandler() }
 
 // MediaHandler — GET /media/{path...}, *_media/ (public).
 func (e *Engine) MediaHandler() http.Handler { return e.mediaHandler() }
+
+// ThemeHandler — GET /theme/assets/{path...} (public, theme CSS/images).
+func (e *Engine) ThemeHandler() http.Handler { return e.themeAssetHandler() }
+
+// ThemeAPI — theme file editor. Consumer MUST wrap with super-admin auth.
+func (e *Engine) ThemeAPI() http.Handler { return e.themeAPI() }
 
 // ContentAPI — CRUD md/json + upload. Consumer wraps with auth middleware.
 func (e *Engine) ContentAPI() http.Handler { return e.contentAPI() }

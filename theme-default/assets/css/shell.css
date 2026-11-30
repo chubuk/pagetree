@@ -1,0 +1,71 @@
+/* PageTree theme — admin shell (header/nav/buttons). Shared by the pagetree
+   admin UI and the mcp-is SPA. Uses only tokens from tokens.css. */
+.header{
+  background:var(--header-bg);
+  color:var(--header-fg);
+  padding:0 24px;
+  height:56px;
+  display:flex;
+  align-items:center;
+  gap:32px;
+  position:sticky;
+  top:0;
+  z-index:100;
+  font-family:var(--font-sans);
+  border-bottom:1px solid var(--border);
+}
+.header__logo{
+  font-size:18px;
+  font-weight:700;
+  white-space:nowrap;
+  color:var(--header-fg)!important;
+  text-decoration:none;
+}
+.header__nav{display:flex;gap:4px}
+.nav-link{
+  color:var(--nav-fg);
+  text-decoration:none;
+  padding:8px 12px;
+  border-radius:6px;
+  font-size:14px;
+  transition:background-color .15s,color .15s;
+  white-space:nowrap;
+}
+.nav-link:hover,.nav-link.active{color:var(--header-fg);background:var(--nav-active-bg)}
+.header__user{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:14px;color:var(--nav-fg)}
+.header__user .btn--sm{
+  background:var(--header-control-bg);
+  color:var(--header-control-fg);
+  border:0;
+  border-radius:6px;
+  padding:8px 12px;
+  font-size:13px;
+  cursor:pointer;
+  transition:background-color .15s;
+}
+.header__user .btn--sm:hover{background:var(--header-control-bg-hover)}
+.header__toggle{display:none;color:var(--header-toggle-fg);background:none;border:0;font-size:22px;cursor:pointer}
+
+/* Responsive header */
+@media (max-width:1024px){
+  .header{padding:0 16px;gap:16px}
+  .header__nav{gap:2px}
+  .nav-link{font-size:13px;padding:6px 8px}
+}
+@media (max-width:640px){
+  .header{flex-wrap:wrap;padding:0 12px;gap:8px;height:auto;min-height:48px}
+  .header__toggle{display:block}
+  .header__nav{
+    display:none;
+    flex-direction:column;
+    width:100%;
+    order:10;
+    background:var(--nav-panel-bg);
+    border-top:1px solid var(--border);
+    gap:0;
+    padding:4px 0;
+  }
+  .header__nav.active{display:flex}
+  .nav-link{padding:10px 16px;border-radius:0;font-size:14px}
+  .header__user{margin-left:auto;font-size:13px}
+}

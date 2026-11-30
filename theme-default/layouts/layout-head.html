@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+{{if .MetaDesc}}<meta name="description" content="{{.MetaDesc}}">{{end}}
+{{if .Robots}}<meta name="robots" content="{{.Robots}}">{{end}}
+{{if .Canonical}}<link rel="canonical" href="{{.Canonical}}">{{end}}
+{{if .AlternateMD}}<link rel="alternate" type="text/markdown" href="{{.AlternateMD}}">{{end}}
+<meta property="og:title" content="{{.OgTitle}}">
+{{if .OgDescription}}<meta property="og:description" content="{{.OgDescription}}">{{end}}
+{{if .OgImage}}<meta property="og:image" content="{{.OgImage}}">{{end}}
+{{if .OgURL}}<meta property="og:url" content="{{.OgURL}}">{{end}}
+{{if .OgType}}<meta property="og:type" content="{{.OgType}}">{{end}}
+<meta name="twitter:card" content="{{.TwitterCard}}">
+<meta name="twitter:title" content="{{.OgTitle}}">
+{{if .OgDescription}}<meta name="twitter:description" content="{{.OgDescription}}">{{end}}
+{{if .OgImage}}<meta name="twitter:image" content="{{.OgImage}}">{{end}}
+{{if .JSONLD}}<script type="application/ld+json">{{.JSONLD}}</script>{{end}}
+<link rel="stylesheet" href="{{.ThemeAssets}}/css/tokens.css?v={{.ThemeVersion}}">
+<link rel="stylesheet" href="{{.ThemeAssets}}/css/main.css?v={{.ThemeVersion}}">
+</head>
+<body>
+{{template "partials/breadcrumbs" .}}
