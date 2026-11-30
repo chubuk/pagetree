@@ -22,11 +22,16 @@ content/
   media/                  # общие картинки
 ```
 
+Системные файлы: `index.md` (главная) и `<NNN>.md` (страницы ошибок, ровно три цифры)
+в меню и листингах не показываются — но редактируются в админке как обычные страницы.
+
 ## Правила URL
 
 - `pages/about.md` → `/pages/about`
 - `pages/docs/install.md` → `/pages/docs/install`
 - `pages/docs/index.md` → `/pages/docs/` (index обслуживает «каталог»)
+- `pages/index.md` → `/` (главная сайта; `/pages/index` → `301 /`)
+- `pages/404.md`, `pages/500.md` → страницы ошибок (рендерятся с кодом 404/500, `noindex`)
 - Trailing slash → 301 на канонический (без `/`)
 - Неизвестный путь → 404 (не SPA-fallback)
 

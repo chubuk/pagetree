@@ -17,12 +17,22 @@ PageTree — контент-движок (`.md` + sidecar `.json`), встраи
 
 | Метод | Путь | Описание |
 |---|---|---|
+| GET | `/` | Главная сайта — `content/pages/index.md` (нет файла → 404, потребитель решает фолбэк) |
 | GET | `/pages/{path...}` | Страница (markdown → HTML); листинг секции; `*_media/` вложения |
 | GET | `/news/{path...}` | Новость; листинг новостей/блога |
 | GET | `/media/{path...}` | Медиафайлы |
 | GET | `/api/content/menu` | Меню сайта (JSON) |
 
 Кэш: страницы/новости/меню — `public, max-age=60`; медиа — `public, max-age=3600`.
+
+**Системные страницы.** `content/pages/index.md` — главная (`GET /`, canonical/og:url/JSON-LD = `/`);
+все формы `/pages/index`, `/pages/index/`, `/pages/index.md`, `/pages/index.md/` → `301 /`.
+`pages/index.md` и `<NNN>.md` (ровно три цифры — `404.md`, `500.md`) не попадают в меню и листинги,
+но остаются видимыми и редактируемыми в админ-дереве.
+
+**Страницы ошибок из контента.** 404 и 500 рендерятся из `content/pages/404.md` / `500.md`
+(page-рендер, `status` = код, `robots: noindex`). Файла нет или рендер упал → встроенная
+страница темы / `http.Error` (без рекурсии).
 
 ## 2. Agent API — `/api/agent/v1/` (Bearer `ptk_*`)
 

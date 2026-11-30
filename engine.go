@@ -79,6 +79,9 @@ func New(cfg Config) (*Engine, error) {
 // PageHandler — GET /pages/{path...} (public).
 func (e *Engine) PageHandler() http.Handler { return e.pageHandler() }
 
+// HomeHandler — GET /{$} renders content/pages/index.md as the site home.
+func (e *Engine) HomeHandler() http.Handler { return e.homeHandler() }
+
 // NewsHandler — GET /news/{...}, blog, listings (public).
 func (e *Engine) NewsHandler() http.Handler { return e.newsHandler() }
 

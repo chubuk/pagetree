@@ -15,6 +15,40 @@ import (
 
 // --- Public handlers ---
 
+// isHomeSlug reports whether a /pages-relative path points at the root index.
+// All forms (/pages/index, /index/, /index.md, /index.md/) are normalised.
+func isHomeSlug(rel string) bool {
+	p := strings.Trim(rel, "/")
+	p = strings.TrimSuffix(p, ".md")
+	return p == "index"
+}
+
+// homeHandler renders content/pages/index.md as the site home ("/").
+func (e *Engine) homeHandler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "метод не поддерживается", http.StatusMethodNotAllowed)
+			return
+		}
+		p, err := e.store.ReadPage("pages/index.md")
+		if err != nil || p.Meta.Draft {
+			e.serve404(w, r)
+			return
+		}
+		hp := *p
+		hp.URL = "/"
+		b, err := e.renderPage(&hp)
+		if err != nil {
+			e.log.Error("render home", "error", err)
+			e.serve500(w)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		cachePublic(w)
+		_, _ = w.Write(b)
+	})
+}
+
 // pageHandler serves GET /pages/{path...}
 func (e *Engine) pageHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -23,6 +57,10 @@ func (e *Engine) pageHandler() http.Handler {
 			return
 		}
 		rel := e.stripBase(r.URL.Path, "/pages")
+		if isHomeSlug(rel) {
+			http.Redirect(w, r, e.cfg.BaseURL+"/", http.StatusMovedPermanently)
+			return
+		}
 		if rel == "" {
 			e.servePageListing(w, r, "pages")
 			return
@@ -211,6 +249,7 @@ func (e *Engine) servePageListing(w http.ResponseWriter, r *http.Request, root s
 	tree, _ := e.store.ListTree(root)
 	var entries []ContentEntry
 	collectPages(tree, &entries)
+	entries = filterHome(entries)
 	sort.Slice(entries, func(i, j int) bool { return entries[i].Title < entries[j].Title })
 
 	sec, _ := e.store.ReadSection(root)
@@ -331,6 +370,48 @@ func pageSlice[T any](items []T, page, perPage int) []T {
 	return items[start:end]
 }
 
+// isSystemPage reports whether the page is a system one (home index or an
+// error page 404/500/...): served at its own route, never listed or in the nav.
+func isSystemPage(url string) bool {
+	name := strings.TrimSuffix(path.Base(url), ".md")
+	if name == "index" {
+		return true
+	}
+	if len(name) != 3 {
+		return false
+	}
+	for _, r := range name {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// filterHome drops system pages from public listings.
+func filterHome(items []ContentEntry) []ContentEntry {
+	out := items[:0]
+	for _, it := range items {
+		if it.URL == "/pages/index" || isSystemPage(it.URL) {
+			continue
+		}
+		out = append(out, it)
+	}
+	return out
+}
+
+// filterHomeMenu drops the root index page from the public nav.
+func filterHomeMenu(items []menuItem) []menuItem {
+	out := items[:0]
+	for _, it := range items {
+		if isSystemPage(it.URL) {
+			continue
+		}
+		out = append(out, it)
+	}
+	return out
+}
+
 // collectPages flattens ContentEntry tree to leaf pages.
 func collectPages(entries []ContentEntry, out *[]ContentEntry) {
 	for _, e := range entries {
@@ -387,16 +468,20 @@ func (e *Engine) cachedMenu() menuData {
 func (e *Engine) buildMenu() menuData {
 	var menu menuData
 
-	// Pages with menu:true
+	// Pages with menu:true (the home index page is never listed — it is «Главная»)
 	tree, _ := e.store.ListTree("pages")
 	var pages []menuItem
 	collectMenuItems(tree, e.store, &pages)
+	pages = filterHomeMenu(pages)
 	sort.Slice(pages, func(i, j int) bool {
 		if pages[i].Order != pages[j].Order {
 			return pages[i].Order < pages[j].Order
 		}
 		return pages[i].Title < pages[j].Title
 	})
+	if p, err := e.store.ReadPage("pages/index.md"); err == nil && !p.Meta.Draft {
+		pages = append([]menuItem{{Title: "Главная", URL: "/"}}, pages...)
+	}
 	menu.Pages = pages
 
 	// News sections
@@ -470,6 +555,9 @@ func collectMenuItems(entries []ContentEntry, s *Store, out *[]menuItem) {
 
 // serve404 renders the theme 404 layout (falls back to plain HTML).
 func (e *Engine) serve404(w http.ResponseWriter, r *http.Request) {
+	if e.errorPage(w, http.StatusNotFound) {
+		return
+	}
 	data := e.buildPageData(&Page{URL: "/404", Meta: PageMeta{Title: "404 — Страница не найдена"}})
 	data.JSONLD = ""
 	data.Breadcrumbs = []Breadcrumb{{Name: "Главная", URL: "/"}}
@@ -487,9 +575,34 @@ func (e *Engine) serve404(w http.ResponseWriter, r *http.Request) {
 // serve500 renders a 500 from the embedded default theme, so a broken on-disk
 // theme cannot break the error page itself.
 func (e *Engine) serve500(w http.ResponseWriter) {
+	if e.errorPage(w, http.StatusInternalServerError) {
+		return
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusInternalServerError)
 	_, _ = w.Write(renderEmbedded("layouts/500"))
+}
+
+// errorPage renders content/pages/<code>.md as the error page (noindex).
+// Reports false when the file is missing or fails to render — the caller then
+// falls back to its built-in page, so a broken 404.md cannot loop or panic.
+func (e *Engine) errorPage(w http.ResponseWriter, code int) bool {
+	p, err := e.store.ReadPage("pages/" + strconv.Itoa(code) + ".md")
+	if err != nil {
+		return false
+	}
+	hp := *p
+	hp.URL = "/" + strconv.Itoa(code)
+	hp.Meta.SEO.Robots = "noindex, nofollow"
+	hp.Meta.Draft = false // a draft 404.md must still answer the error
+	b, err := e.renderPage(&hp)
+	if err != nil {
+		return false
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(code)
+	_, _ = w.Write(b)
+	return true
 }
 
 // themeAssetHandler serves GET /theme/assets/{path...} (CSS, images, fonts).

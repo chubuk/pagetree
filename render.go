@@ -169,6 +169,10 @@ func (e *Engine) siteName() string {
 // buildBreadcrumbs generates the trail from URL path.
 func (e *Engine) buildBreadcrumbs(p *Page) []Breadcrumb {
 	crumbs := []Breadcrumb{{Name: "Главная", URL: "/"}}
+	// Home page itself has no trail beyond the root.
+	if strings.Trim(p.URL, "/") == "" {
+		return []Breadcrumb{{Name: "Главная"}}
+	}
 	// Reconstruct from path: pages/docs/install → Главная / [Секция] / Заголовок
 	urlPath := strings.Trim(p.URL, "/")
 	segments := strings.Split(urlPath, "/")
