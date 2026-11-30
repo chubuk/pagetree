@@ -19,6 +19,7 @@ func main() {
         Root:     "./content",   // pages/, news/, media/
         DataDir:  "./data",      // keys.json, robots.txt
         SiteURL:  "https://site.ru",
+        SiteName: "MCP IS",      // brand in the site header/footer (default: SiteURL host)
         Renderer: myMDRenderer,  // any pagetree.Renderer implementation
     })
 
@@ -69,7 +70,7 @@ content/
     docs/
       install.md          → /pages/docs/install
       install.json
-      section.json        # folder metadata (title, order, menu)
+      section.json        # folder metadata (title, menu_title, order, menu)
   news/
     releases/
       v1.2.md             → /news/releases/v1.2
@@ -82,6 +83,7 @@ content/
 ```json
 {
   "title": "About us",
+  "menu_title": "About",
   "menu": true,
   "order": 20,
   "date": "2026-11-01",
@@ -127,6 +129,7 @@ Rules:
 - colours/shadows/radii are tokens in `assets/css/tokens.css` (`:root` + `prefers-color-scheme: dark`) — editing a token restyles both the site and the admin UI;
 - `main.css` is loaded by public pages only, `shell.css` by admin pages;
 - templates auto-escape; no filesystem/env/process access (fixed FuncMap allowlist);
+- the public site header/nav is built from the menu (`/api/content/menu`, 15s cache): items with `menu:true`, label = `menu_title` (fallback `title`), one "Блог" link → `/news/`, overflow "Ещё ▾" when >6 items;
 - custom page: `layouts/<layout>.html` + `"layout": "<layout>"` in the sidecar;
 - assets are served at `/theme/assets/…` (`engine.ThemeHandler()`), extensions from an allowlist (`css`, images, fonts).
 

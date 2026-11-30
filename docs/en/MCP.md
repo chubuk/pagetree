@@ -65,7 +65,7 @@ Save a page atomically (.md + .json).
   "name":"save_page","arguments":{
     "path":"pages/about.md",
     "md":"# About us\n\nPage content...",
-    "json":{"title":"About us","menu":true,"order":10,"draft":false}
+    "json":{"title":"About us","menu_title":"About","menu":true,"order":10,"draft":false}
   }
 }}
 ```

@@ -65,7 +65,7 @@ curl -X POST https://your-site.ru/api/agent/mcp \
   "name":"save_page","arguments":{
     "path":"pages/about.md",
     "md":"# О нас\n\nТекст страницы...",
-    "json":{"title":"О нас","menu":true,"order":10,"draft":false}
+    "json":{"title":"О нас","menu_title":"О нас","menu":true,"order":10,"draft":false}
   }
 }}
 ```

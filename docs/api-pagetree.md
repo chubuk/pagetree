@@ -84,6 +84,7 @@ PageTree — контент-движок (`.md` + sidecar `.json`), встраи
 ```json
 {
   "title": "Контакты",
+  "menu_title": "Контакты",
   "menu": true,
   "order": 5,
   "date": "2026-01-15",
@@ -99,7 +100,7 @@ PageTree — контент-движок (`.md` + sidecar `.json`), встраи
 
 **Раздел (`section.json` в каталоге):**
 ```json
-{ "title": "Документация", "order": 2, "menu": true }
+{ "title": "Документация", "menu_title": "Докс", "order": 2, "menu": true }
 ```
 
 Создание страницы в новой папке автоматически создаёт `section.json` во всех новых каталогах.

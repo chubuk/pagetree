@@ -19,6 +19,7 @@ func main() {
         Root:     "./content",   // pages/, news/, media/
         DataDir:  "./data",      // keys.json, robots.txt
         SiteURL:  "https://site.ru",
+        SiteName: "MCP IS",      // бренд в шапке/подвале сайта (по умолчанию — хост SiteURL)
         Renderer: myMDRenderer,  // любая реализация pagetree.Renderer
     })
 
@@ -69,7 +70,7 @@ content/
     docs/
       install.md          → /pages/docs/install
       install.json
-      section.json        # метаданные папки (title, order, menu)
+      section.json        # метаданные папки (title, menu_title, order, menu)
   news/
     releases/
       v1.2.md             → /news/releases/v1.2
@@ -82,6 +83,7 @@ content/
 ```json
 {
   "title": "О нас",
+  "menu_title": "О нас",
   "menu": true,
   "order": 20,
   "date": "2026-11-01",
@@ -127,6 +129,7 @@ content/theme/
 - цвета/тени/радиусы — токены в `assets/css/tokens.css` (`:root` + `prefers-color-scheme: dark`); правка токена меняет и сайт, и админку;
 - `main.css` грузят только публичные страницы, `shell.css` — админки (см. `layout-head.html` и admin-страницы);
 - шаблоны экранируются автоматически; произвольный код/файлы/среда недоступны;
+- шапка/навигация публичного сайта строятся из меню (`/api/content/menu`, кэш 15 с): пункты с `menu:true`, подпись — `menu_title` (иначе `title`), один пункт «Блог» → `/news/`, при >6 пунктах — выпадающее «Ещё ▾»;
 - своя страница: `layouts/<layout>.html` + `"layout": "<layout>"` в sidecar;
 - ассеты отдаются с `/theme/assets/…` (`engine.ThemeHandler()`), расширения — из allowlist (`css`, изображения, шрифты).
 

@@ -37,6 +37,7 @@ content/
 ```json
 {
   "title": "О нас",
+  "menu_title": "О нас",
   "menu": true,
   "order": 20,
   "date": "2026-11-01",
@@ -58,12 +59,14 @@ content/
 }
 ```
 
+`menu_title` (опционально) — короткая подпись в навигации (fallback: `title`). Пункты меню — только при `menu:true`; всё, что не помещается (лимит 6 пунктов верхнего уровня, включая «Блог» и «Ещё»), уезжает в выпадающее «Ещё ▾». Новости в шапке — один пункт «Блог» → `/news/`; секции — внутри блога.
+
 `layout` (опционально) — макет темы: `layouts/<layout>.html`. Если файла нет — `layouts/page.html`. Имя только `[a-z0-9_-]` (traversal запрещён).
 
 ## Section.json (метаданные папки)
 
 ```json
-{ "title": "Документация", "order": 10, "menu": true }
+{ "title": "Документация", "menu_title": "Докс", "order": 10, "menu": true }
 ```
 
 Задаёт имя раздела в меню/крошках. Fallback: `section.json.title` → `title` из `index.md` → humanized slug.
