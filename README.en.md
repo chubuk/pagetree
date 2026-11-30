@@ -119,14 +119,15 @@ content/theme/
   partials/
     breadcrumbs.html  pagination.html
   assets/css/
-    tokens.css         # :root (light) + @media(dark) — SINGLE source of colours/shadows. No element rules
+    tokens.css         # :root (light) + @media(dark) + [data-theme=dark] — SINGLE source. No element rules
     shell.css          # admin shell: header/nav/buttons (shared by pagetree admin and SPA)
     main.css           # public content: body/.content/.breadcrumbs/.items/.pagination
 ```
 
 Rules:
 - template name = path without `.html` (`layouts/page`, `partials/breadcrumbs`); names must be unique;
-- colours/shadows/radii are tokens in `assets/css/tokens.css` (`:root` + `prefers-color-scheme: dark`) — editing a token restyles both the site and the admin UI;
+- colours/shadows/radii are tokens in `assets/css/tokens.css` (`:root` + `prefers-color-scheme: dark` + `[data-theme="dark"]` for a manual choice) — editing a token restyles both the site and the admin UI;
+- theme switch `Auto / Light / Dark` — site footer, mcp-is SPA footer, pagetree admin header (next to “Log out”); the choice is stored in `localStorage("theme")`, `Auto` follows the system scheme;
 - `main.css` is loaded by public pages only, `shell.css` by admin pages;
 - templates auto-escape; no filesystem/env/process access (fixed FuncMap allowlist);
 - the public site header/nav is built from the menu (`/api/content/menu`, 15s cache): items with `menu:true`, label = `menu_title` (fallback `title`), one "Блог" link → `/news/`, overflow "Ещё ▾" when >6 items;
