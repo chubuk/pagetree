@@ -31,6 +31,14 @@ img{max-width:100%;height:auto}
   transition:background-color .15s,color .15s;
 }
 .site-nav__link:hover{background:var(--nav-active-bg);color:var(--header-fg);text-decoration:none}
+/* 4.98:1 (light) / 4.5:1 (dark) — a filled brand button would drop white
+   text to 4.32:1 in dark, so the CTA stays outlined. */
+.site-login{
+  color:var(--brand-600);border:1px solid var(--brand-600);background:transparent;
+  padding:8px 14px;border-radius:8px;font-size:14px;font-weight:600;white-space:nowrap;
+  min-height:34px;display:inline-flex;align-items:center;
+}
+.site-login:hover{background:var(--brand-50);color:var(--brand-700);text-decoration:none}
 .site-footer__nav .theme-toggle{
   background:transparent;border:1px solid var(--border-strong);border-radius:6px;
   color:inherit;padding:4px 8px;font:inherit;font-size:.85rem;cursor:pointer;
