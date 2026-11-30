@@ -119,14 +119,15 @@ content/theme/
   partials/
     breadcrumbs.html  pagination.html
   assets/css/
-    tokens.css         # :root (свет) + @media(dark) — ЕДИНЫЙ источник цветов/теней. Без element-правил
+    tokens.css         # :root (свет) + @media(dark) + [data-theme=dark] — ЕДИНЫЙ источник. Без element-правил
     shell.css          # каркас админки: header/nav/кнопки (общий для pagetree-админки и SPA)
     main.css           # публичный контент: body/.content/.breadcrumbs/.items/.pagination
 ```
 
 Правила:
 - имя шаблона = путь без `.html` (`layouts/page`, `partials/breadcrumbs`); имена уникальны;
-- цвета/тени/радиусы — токены в `assets/css/tokens.css` (`:root` + `prefers-color-scheme: dark`); правка токена меняет и сайт, и админку;
+- цвета/тени/радиусы — токены в `assets/css/tokens.css` (`:root` + `prefers-color-scheme: dark` + `[data-theme="dark"]` для ручного выбора); правка токена меняет и сайт, и админку;
+- переключатель темы `Авто / Светлая / Тёмная` — в подвале сайта, в подвале SPA mcp-is и в шапке админки pagetree (рядом с «Выйти»); выбор хранится в `localStorage("theme")`, `Авто` следует системной схеме;
 - `main.css` грузят только публичные страницы, `shell.css` — админки (см. `layout-head.html` и admin-страницы);
 - шаблоны экранируются автоматически; произвольный код/файлы/среда недоступны;
 - шапка/навигация публичного сайта строятся из меню (`/api/content/menu`, кэш 15 с): пункты с `menu:true`, подпись — `menu_title` (иначе `title`), один пункт «Блог» → `/news/`, при >6 пунктах — выпадающее «Ещё ▾»;

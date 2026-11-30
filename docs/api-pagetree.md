@@ -25,6 +25,10 @@ PageTree — контент-движок (`.md` + sidecar `.json`), встраи
 
 Кэш: страницы/новости/меню — `public, max-age=60`; медиа — `public, max-age=3600`.
 
+**Тема оформления.** `tokens.css` отдаёт светлую палитру в `:root`, тёмную — в `@media (prefers-color-scheme: dark)`
+и в `:root[data-theme="dark"]`. Ручной выбор (`localStorage.theme` = `auto|light|dark`) ставит `data-theme`
+на `<html>`; `auto` оставляет системную схему.
+
 **Системные страницы.** `content/pages/index.md` — главная (`GET /`, canonical/og:url/JSON-LD = `/`);
 все формы `/pages/index`, `/pages/index/`, `/pages/index.md`, `/pages/index.md/` → `301 /`.
 `pages/index.md` и `<NNN>.md` (ровно три цифры — `404.md`, `500.md`) не попадают в меню и листинги,
