@@ -1,6 +1,7 @@
 <header class="site-header">
   <div class="site-header__inner">
     <a class="site-brand" href="/">{{if .SiteName}}{{.SiteName}}{{else}}Главная{{end}}</a>
+    <button type="button" class="site-nav__toggle" aria-label="Меню" aria-expanded="false" onclick="var n=document.querySelector('.site-nav');n.classList.toggle('open');this.setAttribute('aria-expanded',n.classList.contains('open'))">☰</button>
     <nav class="site-nav" aria-label="Основная навигация">
       {{range .Menu.Visible}}<a class="site-nav__link" href="{{.URL}}">{{.Title}}</a>{{end}}
       {{if .Menu.HasNews}}<a class="site-nav__link" href="/news/">Блог</a>{{end}}
