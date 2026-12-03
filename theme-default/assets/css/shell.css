@@ -51,26 +51,31 @@
 .theme-toggle:hover{background:var(--header-control-bg-hover)}
 .header__toggle{display:none;color:var(--header-toggle-fg);background:none;border:0;font-size:22px;cursor:pointer}
 
-/* Responsive header */
+/* Responsive header: burger below 1024px, dropdown panel does not grow the bar */
 @media (max-width:1024px){
-  .header{padding:0 16px;gap:16px}
-  .header__nav{gap:2px}
-  .nav-link{font-size:13px;padding:6px 8px}
-}
-@media (max-width:640px){
-  .header{flex-wrap:wrap;padding:0 12px;gap:8px;height:auto;min-height:48px}
-  .header__toggle{display:block}
+  .header{padding:0 16px;gap:12px}
+  .header__toggle{display:block;order:-1}
   .header__nav{
     display:none;
+    position:absolute;
+    top:100%;
+    left:0;
+    right:0;
     flex-direction:column;
-    width:100%;
-    order:10;
     background:var(--nav-panel-bg);
-    border-top:1px solid var(--border);
+    border-bottom:1px solid var(--border);
+    box-shadow:var(--shadow-md);
     gap:0;
     padding:4px 0;
+    max-height:calc(100vh - 60px);
+    overflow-y:auto;
+    z-index:99;
   }
   .header__nav.active{display:flex}
   .nav-link{padding:10px 16px;border-radius:0;font-size:14px}
   .header__user{margin-left:auto;font-size:13px}
+}
+/* Legacy ≤640 adjustments kept for narrow screens */
+@media (max-width:640px){
+  .header{padding:0 12px;gap:8px}
 }

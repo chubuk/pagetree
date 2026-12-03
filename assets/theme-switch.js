@@ -17,12 +17,11 @@
   function apply(mode) {
     var dark = mode === 'dark' || (mode === 'auto' && systemDark());
     root.setAttribute('data-theme', dark ? 'dark' : 'light');
-    var btn = document.querySelector('.theme-toggle');
-    if (btn) {
+    document.querySelectorAll('.theme-toggle').forEach(function (btn) {
       btn.textContent = LABELS[mode];
       btn.title = 'Тема оформления: ' + LABELS[mode];
       btn.setAttribute('aria-label', 'Тема оформления: ' + LABELS[mode] + '. Переключить');
-    }
+    });
   }
 
   apply(stored());

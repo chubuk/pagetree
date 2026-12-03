@@ -13,7 +13,7 @@
   --muted:#5c636a;            /* 5.68:1 on --bg (WCAG AA) */
   --border:#e9ecef;
   --border-strong:#dee2e6;
-  --border-input:#868e96;     /* 3.32:1 — visible input/checkbox borders */
+  --border-input:#adb5bd;     /* visible input borders in dark */     /* 3.32:1 — visible input/checkbox borders */
 
   /* brand (single indigo accent) */
   --brand-50:#edf2ff;
@@ -48,6 +48,8 @@
   /* typography */
   --font-sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
   --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+
+  --placeholder-fg:#868e96;
 }
 
 /* Manual choice wins over the system scheme; "auto" sets [data-theme] to the
@@ -64,7 +66,7 @@
   --muted:#adb5bd;
   --border:#343a40;
   --border-strong:#495057;
-  --border-input:#868e96;
+  --border-input:#adb5bd;     /* visible input borders in dark */
 
   --brand-50:#1b2340;
   --brand-100:#233061;
@@ -86,6 +88,8 @@
   --header-control-bg-hover:#343a40;
   --header-toggle-fg:#e9ecef;
   --nav-panel-bg:#1c1f24;
+
+  --placeholder-fg:#8a94a0;
 
   --shadow-sm:0 1px 3px rgba(0,0,0,.4);
   --shadow-md:0 4px 12px rgba(0,0,0,.5);
@@ -102,7 +106,7 @@
   --muted:#adb5bd;
   --border:#343a40;
   --border-strong:#495057;
-  --border-input:#868e96;
+  --border-input:#adb5bd;     /* visible input borders in dark */
 
   --brand-50:#1b2340;
   --brand-100:#233061;
@@ -124,6 +128,8 @@
   --header-control-bg-hover:#343a40;
   --header-toggle-fg:#e9ecef;
   --nav-panel-bg:#1c1f24;
+
+  --placeholder-fg:#8a94a0;
 
   --shadow-sm:0 1px 3px rgba(0,0,0,.4);
   --shadow-md:0 4px 12px rgba(0,0,0,.5);

@@ -45,6 +45,7 @@
       mode: 'ir',
       lang: 'ru_RU',
       cdn: '/content/admin/vditor',
+      theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
       toolbar: [
         'emoji', 'headings', 'bold', 'italic', 'strike', '|',
         'line', 'quote', 'list', 'ordered-list', 'check', '|',
@@ -579,6 +580,12 @@
   function init() {
     initEditor();
     loadTree();
+    // Vditor задаёт тему при init — смена темы применяется перезагрузкой страницы
+    document.addEventListener('click', (e) => {
+      if (e.target.closest && e.target.closest('.theme-toggle')) {
+        setTimeout(() => location.reload(), 50);
+      }
+    });
     document.getElementById('user-nickname').textContent = displayNickname();
     // SEO input listeners
     ['seo-title', 'seo-desc'].forEach(id => {

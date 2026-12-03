@@ -190,7 +190,7 @@
         return;
       }
       el.innerHTML = keys.map(k => {
-        const st = k.revoked_at ? '<span style="color:#c00">отозван</span>' : '<span style="color:#080">активен</span>';
+        const st = k.revoked_at ? '<span style="color:var(--danger,#e03131)">отозван</span>' : '<span style="color:var(--success,#2f9e44)">активен</span>';
         const last = k.last_used_at ? new Date(k.last_used_at).toLocaleString('ru') : '—';
         const paths = (k.policy.paths || []).join(', ') || 'все пути';
         return `<div class="key-item">
