@@ -125,6 +125,60 @@ func TestDeleteKey(t *testing.T) {
 	}
 }
 
+// TestMutationsRollbackOnFlushError: при ошибке flush (например, каталог
+// недоступен на запись) мутация в памяти обязана откатываться — иначе память
+// и keys.json расходятся и ключ теряется при следующем flush.
+func TestMutationsRollbackOnFlushError(t *testing.T) {
+	dir := t.TempDir()
+	ks, err := NewKeyStore(dir, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, _, err := ks.GenerateKey("rollback-test", KeyPolicy{Pages: "rw", News: "rw", Media: "rw"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Ломаем запись: каталог только для чтения (тест не под root).
+	if err := os.Chmod(dir, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+
+	newPolicy := KeyPolicy{Pages: "r", News: "r", Media: "none"}
+	if err := ks.UpdateKey(key.ID, "renamed", &newPolicy); err == nil {
+		t.Fatal("UpdateKey: expected flush error")
+	}
+	got, err := ks.GetKey(key.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Name != key.Name {
+		t.Errorf("UpdateKey rollback: Name = %q, want %q", got.Name, key.Name)
+	}
+	if got.Policy.Pages != "rw" {
+		t.Errorf("UpdateKey rollback: Policy.Pages = %q, want rw", got.Policy.Pages)
+	}
+
+	if err := ks.RevokeKey(key.ID); err == nil {
+		t.Fatal("RevokeKey: expected flush error")
+	}
+	got, err = ks.GetKey(key.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.RevokedAt != nil {
+		t.Errorf("RevokeKey rollback: RevokedAt = %v, want nil", got.RevokedAt)
+	}
+
+	if err := ks.DeleteKey(key.ID); err == nil {
+		t.Fatal("DeleteKey: expected flush error")
+	}
+	if _, err := ks.GetKey(key.ID); err != nil {
+		t.Errorf("DeleteKey rollback: key must remain in memory: %v", err)
+	}
+}
+
 func TestUpdateKey(t *testing.T) {
 	ks := newTestKeystore(t)
 	policy := KeyPolicy{Pages: "rw", News: "r", Media: "none"}

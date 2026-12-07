@@ -33,7 +33,7 @@ type APIKey struct {
 
 // KeyPolicy — per-key access policy.
 type KeyPolicy struct {
-	Pages string   `json:"pages"`           // "r", "rw", "w", "none"
+	Pages string   `json:"pages"` // "r", "rw", "w", "none"
 	News  string   `json:"news"`
 	Media string   `json:"media"`
 	Paths []string `json:"paths,omitempty"` // префиксы путей (пусто = без ограничений)
@@ -265,13 +265,18 @@ func (ks *KeyStore) UpdateKey(id string, name string, policy *KeyPolicy) error {
 	if !ok {
 		return fmt.Errorf("ключ %q не найден", id)
 	}
+	oldName, oldPolicy := k.Name, k.Policy
 	if name != "" {
 		k.Name = name
 	}
 	if policy != nil {
 		k.Policy = *policy
 	}
-	return ks.flush()
+	if err := ks.flush(); err != nil {
+		k.Name, k.Policy = oldName, oldPolicy
+		return err
+	}
+	return nil
 }
 
 // RevokeKey marks a key as revoked.
@@ -282,20 +287,30 @@ func (ks *KeyStore) RevokeKey(id string) error {
 	if !ok {
 		return fmt.Errorf("ключ %q не найден", id)
 	}
+	oldRevoked := k.RevokedAt
 	now := time.Now().UTC()
 	k.RevokedAt = &now
-	return ks.flush()
+	if err := ks.flush(); err != nil {
+		k.RevokedAt = oldRevoked
+		return err
+	}
+	return nil
 }
 
 // DeleteKey removes a key permanently.
 func (ks *KeyStore) DeleteKey(id string) error {
 	ks.mu.Lock()
 	defer ks.mu.Unlock()
-	if _, ok := ks.keys[id]; !ok {
+	k, ok := ks.keys[id]
+	if !ok {
 		return fmt.Errorf("ключ %q не найден", id)
 	}
 	delete(ks.keys, id)
-	return ks.flush()
+	if err := ks.flush(); err != nil {
+		ks.keys[id] = k
+		return err
+	}
+	return nil
 }
 
 // CheckPolicy checks if a key has the required scope for a resource.
