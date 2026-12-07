@@ -198,3 +198,44 @@ func TestAdminUIHandlerServes(t *testing.T) {
 		}
 	}
 }
+
+// TestAdminPagesNoInlineScripts: прод-nginx отдаёт CSP script-src 'self' —
+// инлайн-<script> в админ-оболочках молча блокируется браузером (role-gate
+// не выполнялся). Регрессионный щит: каждый <script> обязан иметь src=.
+func TestAdminPagesNoInlineScripts(t *testing.T) {
+	root := t.TempDir()
+	eng, err := New(Config{Root: root, DataDir: t.TempDir(), Renderer: &stubRenderer{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := eng.AdminUIHandler()
+
+	for _, page := range []string{"/content/admin/", "/content/admin/keys.html", "/content/admin/theme.html"} {
+		req := httptest.NewRequest("GET", page, nil)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != 200 {
+			t.Fatalf("GET %s = %d, want 200", page, rec.Code)
+		}
+		body := rec.Body.String()
+		for i, tag := range strings.Split(body, "<script") {
+			if i == 0 {
+				continue // до первого <script — преамбула HTML
+			}
+			if !strings.HasPrefix(strings.TrimSpace(tag), "src=") {
+				t.Errorf("%s: inline <script> without src violates CSP script-src 'self'", page)
+			}
+		}
+	}
+
+	// role-gate.js раздаётся и без кэша
+	req := httptest.NewRequest("GET", "/content/admin/role-gate.js", nil)
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != 200 {
+		t.Errorf("GET /content/admin/role-gate.js = %d, want 200", rec.Code)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-cache" {
+		t.Errorf("role-gate.js Cache-Control = %q, want no-cache", cc)
+	}
+}

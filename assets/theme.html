@@ -90,16 +90,7 @@ iframe.preview{flex:1;border:0;background:#fff} /* превью живого с�
   </section>
 </div>
 
-<script>
-(function(){
-  var role = localStorage.getItem('role');
-  if (role === 'admin' || role === 'super_admin') {
-    document.querySelectorAll('.header .admin-link').forEach(function(el){ el.style.display=''; });
-  }
-  var fromLS = localStorage.getItem('nickname');
-  document.getElementById('user-nickname').textContent = fromLS || '';
-})();
-</script>
+<script src="role-gate.js" data-nickname="1"></script>
 <script src="theme.js"></script>
 <footer class="footer">
   <p>PageTree <button type="button" class="theme-toggle">Авто</button></p>
