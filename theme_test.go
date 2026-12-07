@@ -311,3 +311,40 @@ func TestTemplateCannotCallArbitraryFunc(t *testing.T) {
 		}
 	}
 }
+
+// TestPublicPagesNoInlineScripts: CSP прод-nginx (script-src 'self') блокирует
+// инлайн-<script> — переключатель темы должен жить во внешнем theme-init.js.
+// <script type="application/ld+json"> — data-блок, не исполняется: разрешён.
+func TestPublicPagesNoInlineScripts(t *testing.T) {
+	eng, _ := newThemeEngine(t)
+	if err := eng.store.WritePage("pages/index.md", []byte("# Главная"), &PageMeta{Title: "Главная"}); err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	eng.HomeHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("home status = %d, want 200", rec.Code)
+	}
+	for i, tag := range strings.Split(rec.Body.String(), "<script") {
+		if i == 0 {
+			continue // преамбула HTML
+		}
+		head := strings.TrimSpace(tag)
+		if strings.HasPrefix(head, `type="application/ld+json"`) {
+			continue
+		}
+		if !strings.HasPrefix(head, "src=") {
+			t.Errorf("public page: inline <script> without src violates CSP script-src 'self'")
+		}
+	}
+
+	// theme-init.js раздаётся из встроенной темы (fallback при отсутствии на диске)
+	arec := httptest.NewRecorder()
+	eng.ThemeHandler().ServeHTTP(arec, httptest.NewRequest(http.MethodGet, "/theme/assets/js/theme-init.js", nil))
+	if arec.Code != http.StatusOK {
+		t.Errorf("GET /theme/assets/js/theme-init.js = %d, want 200", arec.Code)
+	}
+	if ct := arec.Header().Get("Content-Type"); !strings.Contains(ct, "javascript") {
+		t.Errorf("theme-init.js Content-Type = %q, want javascript", ct)
+	}
+}

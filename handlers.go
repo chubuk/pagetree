@@ -646,7 +646,7 @@ func (e *Engine) themeAssetHandler() http.Handler {
 
 // allowedThemeAsset — extensions servable from content/theme/assets.
 var allowedThemeAsset = map[string]bool{
-	".css": true, ".svg": true, ".png": true, ".jpg": true, ".jpeg": true,
+	".css": true, ".js": true, ".svg": true, ".png": true, ".jpg": true, ".jpeg": true,
 	".webp": true, ".gif": true, ".ico": true,
 	".woff": true, ".woff2": true, ".ttf": true,
 }
