@@ -84,9 +84,15 @@ func (e *Engine) collectSEO(subdir string, into *[]seoEntry) error {
 			if p.Meta.Draft || strings.Contains(p.Meta.SEO.Robots, "noindex") {
 				continue
 			}
+			// Канонический URL главной: pathToURL даёт "/pages/", но сервер
+			// отвечает на "/" (301 /pages/ → /) — в sitemap отдаём канон.
+			u := en.URL
+			if u == "/pages/" {
+				u = "/"
+			}
 			*into = append(*into, seoEntry{
 				Title:       p.Meta.Title,
-				URL:         en.URL,
+				URL:         u,
 				Description: p.Meta.SEO.MetaDescription,
 				Modified:    p.Meta.Modified,
 			})

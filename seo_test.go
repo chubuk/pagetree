@@ -35,6 +35,9 @@ func seoFixture(t *testing.T) *Engine {
 	if err := eng.store.WritePage("pages/docs/index.md", []byte("# docs"), meta(PageMeta{Title: "Доки"})); err != nil {
 		t.Fatal(err)
 	}
+	if err := eng.store.WritePage("pages/index.md", []byte("# главная"), meta(PageMeta{Title: "Главная"})); err != nil {
+		t.Fatal(err)
+	}
 	if err := eng.store.WritePage("news/n1.md", []byte("# n1"), meta(PageMeta{Title: "N1", Date: "2026-02-03"})); err != nil {
 		t.Fatal(err)
 	}
@@ -74,6 +77,7 @@ func TestSitemapContents(t *testing.T) {
 
 	for _, want := range []string{
 		"https://test.ru/pages/a",
+		"https://test.ru/",            // главная — канонический URL (не /pages/)
 		"https://test.ru/pages/docs/", // index в подкаталоге → URL раздела
 		"https://test.ru/news/n1",
 		// & в пути остаётся сырым (валидный символ path) и экранируется XML-слоем
@@ -84,6 +88,9 @@ func TestSitemapContents(t *testing.T) {
 		if _, ok := m[want]; !ok {
 			t.Errorf("в sitemap нет %q\n%s", want, sm)
 		}
+	}
+	if _, ok := m["https://test.ru/pages/"]; ok {
+		t.Errorf("главная в sitemap как /pages/ (не канон):\n%s", sm)
 	}
 	// XML-escape для & в исходных байтах
 	if !strings.Contains(string(sm), "x&amp;y") {
