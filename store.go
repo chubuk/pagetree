@@ -78,6 +78,21 @@ type MediaFile struct {
 // Store — filesystem operations under content root.
 type Store struct {
 	root string // absolute path to content/
+
+	// onChange вызывается после каждой успешной мутации контента
+	// (pages/news/sections/media). Движок вешает сюда инвалидацию SEO-кеша.
+	onChange func()
+}
+
+// SetOnChange registers a callback fired after each successful content mutation.
+// Must be set once, right after New (not concurrency-safe with concurrent writes
+// until set; the engine wires it during construction).
+func (s *Store) SetOnChange(fn func()) { s.onChange = fn }
+
+func (s *Store) notifyChange() {
+	if s.onChange != nil {
+		s.onChange()
+	}
 }
 
 // NewStore validates root and returns a Store.
@@ -256,6 +271,7 @@ func (s *Store) WritePage(rel string, md []byte, meta *PageMeta) error {
 			return fmt.Errorf("write meta: %w", err)
 		}
 	}
+	s.notifyChange()
 	return nil
 }
 
@@ -270,6 +286,7 @@ func (s *Store) DeletePage(rel string) error {
 	_ = os.Remove(abs) // .md
 	_ = os.Remove(filepath.Join(s.root, filepath.FromSlash(base+".json")))
 	_ = os.RemoveAll(filepath.Join(s.root, filepath.FromSlash(base+"_media")))
+	s.notifyChange()
 	return nil
 }
 
@@ -307,6 +324,7 @@ func (s *Store) RenamePage(oldRel, newRel string) error {
 	oldMedia := filepath.Join(s.root, filepath.FromSlash(oldBase+"_media"))
 	newMedia := filepath.Join(s.root, filepath.FromSlash(newBase+"_media"))
 	_ = os.Rename(oldMedia, newMedia) // optional dir
+	s.notifyChange()
 	return nil
 }
 
@@ -449,7 +467,11 @@ func (s *Store) WriteSection(rel string, sec *SectionMeta) error {
 	if err != nil {
 		return err
 	}
-	return atomicWrite(p, append(jd, '\n'), 0o644)
+	if err := atomicWrite(p, append(jd, '\n'), 0o644); err != nil {
+		return err
+	}
+	s.notifyChange()
+	return nil
 }
 
 // ListMedia lists files in a media directory.
@@ -501,6 +523,7 @@ func (s *Store) SaveMedia(dir, filename string, data []byte) (string, error) {
 	if err := atomicWrite(abs, data, 0o644); err != nil {
 		return "", err
 	}
+	s.notifyChange()
 	return "/" + filepath.ToSlash(filepath.Join(dir, filename)), nil
 }
 
@@ -510,7 +533,11 @@ func (s *Store) DeleteMedia(rel string) error {
 	if err != nil {
 		return err
 	}
-	return os.Remove(filepath.Join(s.root, filepath.FromSlash(rel)))
+	if err := os.Remove(filepath.Join(s.root, filepath.FromSlash(rel))); err != nil {
+		return err
+	}
+	s.notifyChange()
+	return nil
 }
 
 // RenameMedia renames a media file.
@@ -528,7 +555,11 @@ func (s *Store) RenameMedia(oldRel, newRel string) error {
 	if err := os.MkdirAll(filepath.Dir(newAbs), 0o755); err != nil {
 		return err
 	}
-	return os.Rename(oldAbs, newAbs)
+	if err := os.Rename(oldAbs, newAbs); err != nil {
+		return err
+	}
+	s.notifyChange()
+	return nil
 }
 
 // atomicWrite writes data to path via tmp+rename.

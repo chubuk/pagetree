@@ -44,6 +44,12 @@ type Engine struct {
 	menuMu   sync.Mutex
 	menuData menuData
 	menuAt   time.Time
+
+	// SEO-кеш (sitemap.xml + llms.txt): пересборка по инвалидации или TTL.
+	seoMu      sync.Mutex
+	seoSitemap []byte
+	seoLlms    []byte
+	seoAt      time.Time
 }
 
 // New validates config and builds the engine.
@@ -73,7 +79,9 @@ func New(cfg Config) (*Engine, error) {
 			return nil, fmt.Errorf("pagetree: keystore: %w", err)
 		}
 	}
-	return &Engine{cfg: cfg, store: s, theme: th, keystore: ks, limiter: newRateLimiter(), log: log}, nil
+	eng := &Engine{cfg: cfg, store: s, theme: th, keystore: ks, limiter: newRateLimiter(), log: log}
+	s.SetOnChange(eng.invalidateSEO)
+	return eng, nil
 }
 
 // PageHandler — GET /pages/{path...} (public).
@@ -90,6 +98,16 @@ func (e *Engine) MenuHandler() http.Handler { return e.menuHandler() }
 
 // MediaHandler — GET /media/{path...}, *_media/ (public).
 func (e *Engine) MediaHandler() http.Handler { return e.mediaHandler() }
+
+// SitemapHandler — GET /sitemap.xml: все опубликованные страницы и новости
+// (draft и noindex исключены), кеш в памяти с инвалидацией при записи.
+func (e *Engine) SitemapHandler() http.Handler { return e.sitemapHandler() }
+
+// RobotsHandler — GET /robots.txt: файл из DataDir/robots.txt или дефолт.
+func (e *Engine) RobotsHandler() http.Handler { return e.robotsHandler() }
+
+// LlmsHandler — GET /llms.txt: markdown-оглавление сайта (llms.txt v2).
+func (e *Engine) LlmsHandler() http.Handler { return e.llmsHandler() }
 
 // ThemeHandler — GET /theme/assets/{path...} (public, theme CSS/images).
 func (e *Engine) ThemeHandler() http.Handler { return e.themeAssetHandler() }
