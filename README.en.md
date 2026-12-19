@@ -140,30 +140,32 @@ Theme editor (`/content/admin/theme.html`, "Design" tab): file list, `.html`/`.c
 
 ```go
 key, raw, _ := engine.KeyStore().GenerateKey("agent", pagetree.KeyPolicy{
-    Pages: "rw", News: "r", Media: "w",
+    Pages: "rw", News: "r", Media: "w", Seo: "r",
     Paths: []string{"pages/blog/", "news/"}, // optional: path scope, empty = unrestricted
 })
 // raw = "ptk_live_<64hex>" — save it, can't retrieve later
 ```
 
-Format: `ptk_live_<64hex>`. Stored as SHA-256 hash. Optional AES-256-GCM encryption of `keys.json`. Policy (scope + path scope) is checked on every REST and MCP call; rate limit — 10 req/s per key (burst 30), uploads — 2/min. Key management lives on the "Ключи и доступы" page in the admin UI (`/content/admin/keys.html`, menu item after "Страницы"): create/revoke, REST/MCP endpoint URLs, ready-made configs for 10 MCP clients (Claude Desktop, Cursor, VS Code, etc.) and `.env` export. See [docs/SECURITY.md](docs/SECURITY.md) (Russian)
+Format: `ptk_live_<64hex>`. Stored as SHA-256 hash. Optional AES-256-GCM encryption of `keys.json`. Policy (scope + path scope) is checked on every REST and MCP call; scopes: `pages`/`news`/`media`/`seo` × `r`/`rw`/`w`/`none` (empty ≡ `none`; legacy keys without `seo` stay valid and cannot access SEO files); rate limit — 10 req/s per key (burst 30), uploads — 20/min (burst 20). Key management lives on the "Ключи и доступы" page in the admin UI (`/content/admin/keys.html`, menu item after "Страницы"): create/revoke, REST/MCP endpoint URLs, ready-made configs for 10 MCP clients (Claude Desktop, Cursor, VS Code, etc.) and `.env` export. See [docs/SECURITY.md](docs/SECURITY.md) (Russian)
 
-## MCP tools (13 operations)
+## MCP tools (18 operations)
 
 | Tool | Description | Scope |
 |---|---|---|
-| `list_pages` / `get_page` | Read pages | pages:read |
-| `save_page` / `delete_page` / `rename_page` | Write pages | pages:write |
-| `list_news` / `get_news` | Read news | news:read |
-| `save_news` / `delete_news` | Write news | news:write |
-| `list_media` / `upload_media` / `delete_media` | Images | media:read / media:write |
-| `get_menu` | Site menu | pages:read |
+| `list_pages` / `get_page` | Read pages | pages:r |
+| `save_page` / `delete_page` / `rename_page` | Write pages | pages:w |
+| `list_news` / `get_news` | Read news | news:r |
+| `save_news` / `delete_news` | Write news | news:w |
+| `list_media` / `upload_media` / `delete_media` | Images | media:r / media:w |
+| `get_menu` | Site menu | pages:r |
+| `get_section` / `save_section` | Sections (`section.json`): read/write | pages or news — by `path` prefix |
+| `get_seo_file` / `save_seo_file` / `reset_seo_file` | SEO files robots.txt / llms.txt (DataDir override) | seo:r / seo:w |
 
-See [docs/en/MCP.md](docs/en/MCP.md)
+See [docs/en/MCP.md](docs/en/MCP.md), [docs/mcp-pagetree.md](docs/mcp-pagetree.md) (Russian)
 
 ## SEO
 
-Auto-generated `<head>`: title, description, robots, canonical, Open Graph, Twitter Card, JSON-LD (Article + BreadcrumbList), `<link rel="alternate" type="text/markdown">`. Plus `sitemap.xml`, `llms.txt`, `robots.txt`. See [docs/SEO.md](docs/SEO.md) (Russian)
+Auto-generated `<head>`: title, description, robots, canonical, Open Graph, Twitter Card, JSON-LD (Article + BreadcrumbList), `<link rel="alternate" type="text/markdown">`. Plus `sitemap.xml`, `llms.txt` (DataDir override), `robots.txt` (default or override). SEO files editor — `/content/admin/seo.html` (Admin SEO API `/api/admin/content/seo/`, super_admin only) and Agent API/MCP (`/api/agent/v1/seo/{name}`, `*_seo_file` tools). See [docs/SEO.md](docs/SEO.md) (Russian)
 
 ## Security
 
@@ -177,7 +179,9 @@ Auto-generated `<head>`: title, description, robots, canonical, Open Graph, Twit
 | File | Content |
 |---|---|
 | [docs/MCP.md](docs/en/MCP.md) | MCP endpoint (JSON-RPC 2.0) |
-| [docs/API.md](docs/API.md) | Full REST API (Russian) |
+| [docs/mcp-pagetree.md](docs/mcp-pagetree.md) | Full MCP API: all 18 tools, policy, examples (Russian) |
+| [docs/API.md](docs/API.md) | REST API overview (Russian) |
+| [docs/api-pagetree.md](docs/api-pagetree.md) | Full REST API: Agent/Admin/Keys/SEO, limits, errors (Russian) |
 | [docs/CONTENT.md](docs/CONTENT.md) | Content format (Russian) |
 | [docs/SECURITY.md](docs/SECURITY.md) | Security model (Russian) |
 | [docs/SEO.md](docs/SEO.md) | SEO package (Russian) |
@@ -185,6 +189,6 @@ Auto-generated `<head>`: title, description, robots, canonical, Open Graph, Twit
 ## Tests
 
 ```bash
-go test ./...    # 37 tests
+go test ./...    # 95 tests
 go vet ./...
 ```

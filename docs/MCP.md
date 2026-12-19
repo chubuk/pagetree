@@ -40,7 +40,40 @@ curl -X POST https://your-site.ru/api/agent/mcp \
 
 Используйте skill `mcp-is-data` или прямой HTTP — endpoint совместим с MCP Streamable HTTP.
 
-## MCP-тулы
+## MCP-тулы (18)
+
+Полный справочник с аргументами и scope — [docs/mcp-pagetree.md](mcp-pagetree.md).
+
+| Тул | Что делает | Scope |
+|---|---|---|
+| `list_pages`, `get_page` | Дерево страниц; страница `{path, url, markdown, meta}` | pages:r |
+| `save_page`, `delete_page`, `rename_page` | Запись/удаление/переименование тройки (только `.md`) | pages:w |
+| `list_news`, `get_news` | Список и чтение новостей | news:r |
+| `save_news`, `delete_news` | Запись/удаление новости | news:w |
+| `list_media`, `upload_media`, `delete_media` | Медиа: список/загрузка/удаление | media:r / media:w |
+| `get_menu` | Меню сайта | pages:r |
+| `get_section`, `save_section` | `section.json` каталога: чтение (без файла — дефолты) / запись `{title, menu_title, order, menu}` | pages или news — по префиксу `path` |
+| `get_seo_file`, `save_seo_file`, `reset_seo_file` | robots.txt / llms.txt: чтение `{content, source}`, запись override, сброс override | seo:r / seo:w |
+
+Примеры новых тулз:
+
+```json
+{"jsonrpc":"2.0","method":"tools/call","id":10,"params":{
+  "name":"save_section","arguments":{"path":"news/updates","json":{"title":"Обновления","menu_title":"Новости","order":5,"menu":true}}
+}}
+
+{"jsonrpc":"2.0","method":"tools/call","id":11,"params":{
+  "name":"get_seo_file","arguments":{"name":"robots.txt"}
+}}
+
+{"jsonrpc":"2.0","method":"tools/call","id":12,"params":{
+  "name":"save_seo_file","arguments":{"name":"robots.txt","content":"User-agent: *\nAllow: /\n"}}
+}}
+
+{"jsonrpc":"2.0","method":"tools/call","id":13,"params":{
+  "name":"reset_seo_file","arguments":{"name":"robots.txt"}
+}}
+```
 
 ### list_pages
 Список страниц с пагинацией.
@@ -116,16 +149,19 @@ curl -X POST https://your-site.ru/api/agent/mcp \
 
 ## Политика доступа (scope)
 
-Каждый тул имеет scope: `pages`/`news`/`media` × `read`/`write`. Ключ проверяется на каждый вызов.
+Каждый тул имеет scope: `pages`/`news`/`media`/`seo` × `r`/`rw`/`w`/`none`. Ключ проверяется на каждый вызов; пустое значение ≡ `none`, старые ключи без поля `seo` валидны, но к SEO-файлам не допускаются (fail-closed).
 
 | Scope | Тулы |
 |---|---|
-| `pages:read` | list_pages, get_page, get_menu |
-| `pages:write` | save_page, delete_page, rename_page |
-| `news:read` | list_news, get_news |
-| `news:write` | save_news, delete_news |
-| `media:read` | list_media |
-| `media:write` | upload_media, delete_media |
+| `pages:r` | list_pages, get_page, get_menu |
+| `pages:w` | save_page, delete_page, rename_page |
+| `news:r` | list_news, get_news |
+| `news:w` | save_news, delete_news |
+| `media:r` | list_media |
+| `media:w` | upload_media, delete_media |
+| `seo:r` | get_seo_file |
+| `seo:w` | save_seo_file, reset_seo_file |
+| `pages`/`news` (динамически) | get_section/save_section — ресурс определяется первым сегментом `path` (`pages/…` или `news/…`, иное → отказ) |
 
 Дополнительно к scope действует **path-скоуп**: `paths` в политике ключа — список префиксов путей (например, `pages/blog/`). Если список задан, вызовы с `path`/`old_path`/`new_path`/`dir` вне префиксов получают отказ. Пустой список = без ограничений.
 
@@ -172,7 +208,7 @@ location = /api/agent/mcp {
 
 ## Ограничения
 
-- Body: 32MB max (base64 + JSON overhead)
+- Body MCP: 32MB max (base64 + JSON overhead); JSON-тело Agent REST (PUT pages/news/section/seo) — 2 МБ (`413`); Admin SEO API — 1 МБ (`413`)
 - Decoded файл: 20MB max
 - Форматы: jpg/jpeg/png/webp/gif (upload allowlist)
-- Rate limit (per ключ): 10 req/s (burst 30); загрузка файлов — 2/min (burst 2). Превышение → `429` / ошибка тула «превышен лимит запросов».
+- Rate limit (per ключ): 10 req/s (burst 30); загрузка файлов — 20/min (burst 20). Превышение → `429` / ошибка тула «превышен лимит запросов».

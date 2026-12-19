@@ -140,30 +140,32 @@ content/theme/
 
 ```go
 key, raw, _ := engine.KeyStore().GenerateKey("agent", pagetree.KeyPolicy{
-    Pages: "rw", News: "r", Media: "w",
+    Pages: "rw", News: "r", Media: "w", Seo: "r",
     Paths: []string{"pages/blog/", "news/"}, // опционально: path-скоуп, пусто = всё
 })
 // raw = "ptk_live_<64hex>" — сохраните, повторно получить нельзя
 ```
 
-Формат: `ptk_live_<64hex>`. Хранится как SHA-256 хэш. Опционально AES-256-GCM шифрование `keys.json`. Политика (scope + path-скоуп) проверяется на каждый вызов REST и MCP; лимит — 10 req/s на ключ (burst 30), загрузки — 2/min. Управление ключами — страница «Ключи и доступы» в админке (`/content/admin/keys.html`, пункт меню после «Страницы»): создание/отзыв, адреса REST/MCP, готовые конфиги 10 MCP-клиентов (Claude Desktop, Cursor, VS Code и др.) и экспорт `.env`. Подробнее: [docs/SECURITY.md](docs/SECURITY.md)
+Формат: `ptk_live_<64hex>`. Хранится как SHA-256 хэш. Опционально AES-256-GCM шифрование `keys.json`. Политика (scope + path-скоуп) проверяется на каждый вызов REST и MCP; scope: `pages`/`news`/`media`/`seo` × `r`/`rw`/`w`/`none` (пусто ≡ `none`, старые ключи без `seo` валидны и к SEO-файлам не допускаются); лимит — 10 req/s на ключ (burst 30), загрузки — 20/min (burst 20). Управление ключами — страница «Ключи и доступы» в админке (`/content/admin/keys.html`, пункт меню после «Страницы»): создание/отзыв, адреса REST/MCP, готовые конфиги 10 MCP-клиентов (Claude Desktop, Cursor, VS Code и др.) и экспорт `.env`. Подробнее: [docs/SECURITY.md](docs/SECURITY.md)
 
-## MCP-тулы (13 операций)
+## MCP-тулы (18 операций)
 
 | Тул | Описание | Scope |
 |---|---|---|
-| `list_pages` / `get_page` | Чтение страниц | pages:read |
-| `save_page` / `delete_page` / `rename_page` | Запись страниц | pages:write |
-| `list_news` / `get_news` | Чтение новостей | news:read |
-| `save_news` / `delete_news` | Запись новостей | news:write |
-| `list_media` / `upload_media` / `delete_media` | Картинки | media:read / media:write |
-| `get_menu` | Меню сайта | pages:read |
+| `list_pages` / `get_page` | Чтение страниц | pages:r |
+| `save_page` / `delete_page` / `rename_page` | Запись страниц | pages:w |
+| `list_news` / `get_news` | Чтение новостей | news:r |
+| `save_news` / `delete_news` | Запись новостей | news:w |
+| `list_media` / `upload_media` / `delete_media` | Картинки | media:r / media:w |
+| `get_menu` | Меню сайта | pages:r |
+| `get_section` / `save_section` | Секции (`section.json`): чтение/запись | pages или news — по префиксу `path` |
+| `get_seo_file` / `save_seo_file` / `reset_seo_file` | SEO-файлы robots.txt / llms.txt (override в DataDir) | seo:r / seo:w |
 
-Подробнее: [docs/MCP.md](docs/MCP.md)
+Подробнее: [docs/MCP.md](docs/MCP.md), [docs/mcp-pagetree.md](docs/mcp-pagetree.md)
 
 ## SEO
 
-Автоматически в `<head>`: title, description, robots, canonical, Open Graph, Twitter Card, JSON-LD (Article + BreadcrumbList), `<link rel="alternate" type="text/markdown">`. Плюс `sitemap.xml`, `llms.txt` (с override-файлом в DataDir), `robots.txt` (дефолт или override). Подробнее: [docs/SEO.md](docs/SEO.md)
+Автоматически в `<head>`: title, description, robots, canonical, Open Graph, Twitter Card, JSON-LD (Article + BreadcrumbList), `<link rel="alternate" type="text/markdown">`. Плюс `sitemap.xml`, `llms.txt` (с override-файлом в DataDir), `robots.txt` (дефолт или override). Редактор SEO-файлов — `/content/admin/seo.html` (Admin SEO API `/api/admin/content/seo/`, только super_admin) и Agent API/MCP (`/api/agent/v1/seo/{name}`, тулзы `*_seo_file`). Подробнее: [docs/SEO.md](docs/SEO.md)
 
 ## Безопасность
 
@@ -176,8 +178,10 @@ key, raw, _ := engine.KeyStore().GenerateKey("agent", pagetree.KeyPolicy{
 
 | Файл | Содержимое |
 |---|---|
-| [docs/API.md](docs/API.md) | Полный REST API |
+| [docs/API.md](docs/API.md) | REST API (краткий обзор) |
+| [docs/api-pagetree.md](docs/api-pagetree.md) | Полный REST API (Agent/Admin/Keys/SEO, формы, лимиты, коды) |
 | [docs/MCP.md](docs/MCP.md) | MCP-эндпоинт (JSON-RPC 2.0) |
+| [docs/mcp-pagetree.md](docs/mcp-pagetree.md) | MCP API: все 18 инструментов, политика, примеры |
 | [docs/CONTENT.md](docs/CONTENT.md) | Формат контента и жизненный цикл |
 | [docs/SECURITY.md](docs/SECURITY.md) | Модель безопасности |
 | [docs/SEO.md](docs/SEO.md) | SEO-пакет |
@@ -185,6 +189,6 @@ key, raw, _ := engine.KeyStore().GenerateKey("agent", pagetree.KeyPolicy{
 ## Тесты
 
 ```bash
-go test ./...    # 37 тестов
+go test ./...    # 95 тестов
 go vet ./...
 ```

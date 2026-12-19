@@ -45,12 +45,18 @@ Scheme allowlist для src/href: `https`, `http`, root-relative `/`, relative. 
 
 **Жизненный цикл:** create (raw один раз) → update (имя/policy) → revoke → delete.
 
-**Policy per key:** `pages`/`news`/`media` × `r`/`rw`/`w`/`none` + опциональный path-скоуп `paths` (список префиксов путей, пусто = всё). Проверка на каждый вызов — и в REST, и в MCP.
+**Policy per key:** `pages`/`news`/`media`/`seo` × `r`/`rw`/`w`/`none` + опциональный path-скоуп `paths` (список префиксов путей, пусто = всё). Проверка на каждый вызов — и в REST, и в MCP. Пустое значение ≡ `none`; старые ключи без поля `seo` остаются валидными, но к SEO-файлам не допускаются (fail-closed). Для `get_section`/`save_section` ресурс определяется префиксом пути (`pages`/`news`, иное → `403`), path-скоуп `paths` применяется и к REST-секциям.
+
+**Сужение скоупа файловых операций:** `DeletePage`/`RenamePage` требуют суффикс `.md` — ключ с `pages:rw`/`news:rw` не может удалить/переместить `section.json`, файлы темы или произвольные файлы. Ошибки `os.Remove` существующего файла больше не проглатываются (честная ошибка вместо молчаливого `ok:true`); отсутствующий файл — идемпотентный успех.
+
+### SEO-файлы (запись)
+
+`SeoAPI` (`/api/admin/content/seo/`) — только **super_admin** (обёртка `jwtMW(superAdminMW(...))`); Agent API/MCP — по области `seo` (fail-closed). Имя файла — жёсткий allowlist `{robots.txt, llms.txt}`, путь строится через guard `DataDir` (запись atomic, `0644`). Без файла robots.txt отдаётся встроенный дефолт, llms.txt генерируется из контента; «сброс» = удаление override-файла.
 
 ### Rate limiting
-- In-app token bucket per ключ (REST и MCP): 10 req/s (burst 30); загрузка файлов — 2/min (burst 2)
+- In-app token bucket per ключ (REST и MCP): 10 req/s (burst 30); загрузка файлов — 20/min (burst 20)
 - Превышение: REST → 429, MCP → ошибка тула «превышен лимит запросов»
-- Upload: 20MB decoded / 32MB body-cap
+- Body caps: Agent REST JSON (PUT pages/news/section/seo) — 2 МБ, Admin SEO API — 1 МБ (переполнение → `413`); `/upload` — 20 МБ (свой multipart-лимит), MCP — 32 МБ body / 20 МБ decoded
 
 ### Fail-closed
 Без мастер-ключа при зашифрованном файле — отказ, не пустой store. Без Bearer-токена — 401. Невалидный policy scope — 403.
@@ -60,5 +66,6 @@ Scheme allowlist для src/href: `https`, `http`, root-relative `/`, relative. 
 | Файл | Perms | Расположение |
 |---|---|---|
 | `keys.json` | 0600 | `DataDir` (вне web-root) |
+| `robots.txt`, `llms.txt` (override) | 0644 | `DataDir` (allowlist имён) |
 | `*.md`, `*.json` | 0644 | `content/` |
 | `media/*` | 0644 | `content/media/` |
