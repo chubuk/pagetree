@@ -124,7 +124,7 @@ func argPaths(args map[string]any) []string {
 // AgentMCPHandler returns an http.Handler serving the MCP endpoint.
 // Auth (Bearer ptk_*) is applied via KeyAuthMW at the call site.
 func (e *Engine) AgentMCPHandler() http.Handler {
-	s := server.NewMCPServer("pagetree", "0.5.10",
+	s := server.NewMCPServer("pagetree", "0.5.11",
 		server.WithToolCapabilities(true),
 		server.WithRecovery(),
 	)

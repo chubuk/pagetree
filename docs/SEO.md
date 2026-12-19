@@ -10,7 +10,7 @@
 2. `<meta name="description">` — из `seo.meta_description`
 3. `<meta name="robots">` — из `seo.robots` (index/noindex/follow/nofollow/nosnippet)
 4. `<link rel="canonical">` — из `seo.canonical` или авто из SiteURL+path
-5. **Open Graph**: `og:title`, `og:description`, `og:image`, `og:url`, `og:type`
+5. **Open Graph**: `og:title`, `og:description`, `og:image`, `og:url`, `og:type`, `og:site_name` (из `Config.SiteName`, fallback — хост `SiteURL`)
 6. **Twitter Card**: `twitter:card`, `twitter:title`, `twitter:description`, `twitter:image`
 7. **JSON-LD**: `Article`/`NewsArticle`/`BlogPosting` + `BreadcrumbList`
 8. `<link rel="alternate" type="text/markdown">` — ссылка на публичный сырой markdown (`/pages/<path>.md`, `/news/<path>.md`; для главной — `/pages/index.md`; у листингов ссылки нет). Адрес отдаёт `text/markdown; charset=utf-8` с `Cache-Control: max-age=60`; draft → 404

@@ -86,6 +86,9 @@ func TestSmokeRoundTrip(t *testing.T) {
 	if !strings.Contains(htmlStr, "og:image") {
 		t.Error("render: missing OG image")
 	}
+	if !strings.Contains(htmlStr, `property="og:site_name" content="test.ru"`) {
+		t.Error("render: missing og:site_name")
+	}
 
 	// 5. Menu
 	menu := eng.buildMenu()
