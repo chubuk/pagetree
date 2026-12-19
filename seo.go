@@ -2,6 +2,7 @@ package pagetree
 
 import (
 	"encoding/xml"
+	"fmt"
 	"net/http"
 	"net/url"
 	"os"
@@ -177,6 +178,71 @@ func (e *Engine) defaultRobots() []byte {
 	return []byte(strings.ReplaceAll(defaultRobotsTpl, "%s", strings.TrimRight(e.cfg.SiteURL, "/")))
 }
 
+// --- SEO-файлы DataDir (override): robots.txt, llms.txt ---
+
+// seoFileNames — жёсткий allowlist: через API пишутся только эти файлы.
+var seoFileNames = map[string]bool{"robots.txt": true, "llms.txt": true}
+
+func validSEOFile(name string) bool { return seoFileNames[name] }
+
+// seoFilePath возвращает абсолютный путь override-файла в DataDir.
+func (e *Engine) seoFilePath(name string) (string, error) {
+	if !validSEOFile(name) {
+		return "", fmt.Errorf("имя %q не в allowlist (robots.txt, llms.txt)", name)
+	}
+	if e.cfg.DataDir == "" {
+		return "", fmt.Errorf("DataDir не настроен: SEO-файлы недоступны")
+	}
+	return filepath.Join(e.cfg.DataDir, name), nil
+}
+
+// readSEOFile возвращает содержимое и источник: "file" (override в DataDir)
+// или "default"/"generated" (встроенный дефолт robots / сгенерированный llms).
+func (e *Engine) readSEOFile(name string) ([]byte, string, error) {
+	p, err := e.seoFilePath(name)
+	if err != nil {
+		return nil, "", err
+	}
+	if fd, err := os.ReadFile(p); err == nil {
+		return fd, "file", nil
+	} else if !os.IsNotExist(err) {
+		e.log.Warn("seo file unreadable, serving fallback", "file", name, "error", err)
+	}
+	if name == "robots.txt" {
+		return e.defaultRobots(), "default", nil
+	}
+	// llms.txt — сгенерированное оглавление (из кеша)
+	_, data, err := e.cachedSEO()
+	if err != nil {
+		return nil, "", err
+	}
+	return data, "generated", nil
+}
+
+// writeSEOFile сохраняет override-файл атомарно (0644, uid 1001-совместимо).
+func (e *Engine) writeSEOFile(name string, content []byte) error {
+	p, err := e.seoFilePath(name)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		return fmt.Errorf("mkdir DataDir: %w", err)
+	}
+	return atomicWrite(p, content, 0o644)
+}
+
+// deleteSEOFile удаляет override — файл возвращается к дефолту/генерации.
+func (e *Engine) deleteSEOFile(name string) error {
+	p, err := e.seoFilePath(name)
+	if err != nil {
+		return err
+	}
+	if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
+}
+
 // --- HTTP handlers ---
 
 func (e *Engine) sitemapHandler() http.Handler {
@@ -203,11 +269,22 @@ func (e *Engine) llmsHandler() http.Handler {
 			http.Error(w, "метод не поддерживается", http.StatusMethodNotAllowed)
 			return
 		}
-		_, data, err := e.cachedSEO()
-		if err != nil {
-			e.log.Error("llms.txt build failed", "error", err)
-			http.Error(w, "llms.txt недоступен", http.StatusInternalServerError)
-			return
+		var data []byte
+		if e.cfg.DataDir != "" {
+			if fd, err := os.ReadFile(filepath.Join(e.cfg.DataDir, "llms.txt")); err == nil {
+				data = fd // override-файл: читается с диска на каждый запрос, кеш не нужен
+			} else if !os.IsNotExist(err) {
+				e.log.Warn("llms.txt override unreadable, serving generated", "error", err)
+			}
+		}
+		if data == nil {
+			_, gen, err := e.cachedSEO()
+			if err != nil {
+				e.log.Error("llms.txt build failed", "error", err)
+				http.Error(w, "llms.txt недоступен", http.StatusInternalServerError)
+				return
+			}
+			data = gen
 		}
 		w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
 		w.Header().Set("Cache-Control", "public, max-age=60")

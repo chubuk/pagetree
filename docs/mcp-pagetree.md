@@ -1,6 +1,6 @@
 # MCP API PageTree — полные возможности
 
-MCP (Model Context Protocol) эндпоинт PageTree для ИИ-агентов: 13 инструментов поверх контента сайта. Транспорт — Streamable HTTP (JSON-RPC 2.0).
+MCP (Model Context Protocol) эндпоинт PageTree для ИИ-агентов: 18 инструментов поверх контента сайта, медиа, меню и SEO-файлов. Транспорт — Streamable HTTP (JSON-RPC 2.0).
 
 ## Подключение
 
@@ -11,7 +11,7 @@ MCP (Model Context Protocol) эндпоинт PageTree для ИИ-агенто�
 
 Готовые конфиги для 10 клиентов (Claude Desktop, Cursor, VS Code, MiMoCode, OpenCode, LibreChat, Open WebUI, Cline, Cherry Studio, Continue) — в админке на странице «Ключи и доступы» (`/content/admin/keys.html`): выбор агента → «Скачать файл» или «Скачать .env». Плейсхолдеры шаблонов: `{{KEY_NAME}}` (имя ключа), `{{URL}}` (этот эндпоинт), `{{API_KEY}}` (raw-ключ).
 
-## Инструменты (13)
+## Инструменты (18)
 
 | Тул | Scope | Аргументы | Описание |
 |---|---|---|---|
@@ -28,6 +28,11 @@ MCP (Model Context Protocol) эндпоинт PageTree для ИИ-агенто�
 | `upload_media` | media:w | `filename`, `data`, `dir?` | Загрузка (base64, jpg/png/webp/gif) → URL |
 | `delete_media` | media:w | `path` | Удалить медиафайл |
 | `get_menu` | pages:r | — | Меню сайта (JSON) |
+| `get_section` | pages/news:r (по префиксу path) | `path` | section.json каталога (без файла — дефолты) |
+| `save_section` | pages/news:w (по префиксу path) | `path`, `json` | Сохранить section.json: {title, menu_title, order, menu} (у секций нет date — сортировка новостей по `date` самих новостей) |
+| `get_seo_file` | seo:r | `name` | robots.txt / llms.txt: содержимое + источник (файл-override / дефолт / генерируется) |
+| `save_seo_file` | seo:w | `name`, `content` | Сохранить override robots.txt или llms.txt |
+| `reset_seo_file` | seo:w | `name` | Удалить override: robots → встроенный дефолт, llms → автогенерация |
 
 ### Куда класть файлы (media)
 
@@ -41,9 +46,9 @@ MCP (Model Context Protocol) эндпоинт PageTree для ИИ-агенто�
 ## Политика доступа
 
 Каждый вызов проверяется по политике ключа:
-- **Scope:** `pages`/`news`/`media` × `r`/`rw`/`w`/`none` (см. таблицу выше).
+- **Scope:** `pages`/`news`/`media`/`seo` × `r`/`rw`/`w`/`none` (см. таблицу выше). Для `get_section`/`save_section` ресурс определяется префиксом `path` (pages|news).
 - **Path-скоуп:** `paths` в политике — префиксы путей (например, `pages/blog/`); вызовы с `path`/`old_path`/`new_path`/`dir` вне префиксов получают отказ.
-- **Лимиты:** 10 req/s на ключ (burst 30); `upload_media` — 2/min (burst 2). Превышение → ошибка «превышен лимит запросов».
+- **Лимиты:** 10 req/s на ключ (burst 30); `upload_media` — 20/min (burst 20). Превышение → ошибка «превышен лимит запросов».
 
 Отказ — дружелюбная ошибка тула (`isError`), а не падение сессии.
 

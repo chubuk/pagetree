@@ -177,6 +177,7 @@
       pages: document.getElementById('key-pages').value,
       news: document.getElementById('key-news').value,
       media: document.getElementById('key-media').value,
+      seo: document.getElementById('key-seo').value,
       paths: document.getElementById('key-paths').value.split(',').map(s => s.trim()).filter(Boolean),
     };
   }
@@ -195,7 +196,7 @@
         const paths = (k.policy.paths || []).join(', ') || 'все пути';
         return `<div class="key-item">
           <b>${esc(k.name)}</b> <code>${esc(k.prefix)}…</code>
-          <span class="meta">стр:${esc(k.policy.pages)} нов:${esc(k.policy.news)} мед:${esc(k.policy.media)} · ${esc(paths)} · ${st} · был: ${esc(last)}</span>
+          <span class="meta">стр:${esc(k.policy.pages)} нов:${esc(k.policy.news)} мед:${esc(k.policy.media)} seo:${esc(k.policy.seo || 'none')} · ${esc(paths)} · ${st} · был: ${esc(last)}</span>
           <span class="actions">
             <button data-act="examples" data-id="${esc(k.id)}" data-name="${esc(k.name)}">Примеры</button>
             <button data-act="edit" data-id="${esc(k.id)}">Изменить</button>
@@ -241,6 +242,7 @@
       document.getElementById('key-pages').value = k.policy.pages;
       document.getElementById('key-news').value = k.policy.news;
       document.getElementById('key-media').value = k.policy.media;
+      document.getElementById('key-seo').value = k.policy.seo || 'none';
       document.getElementById('key-paths').value = (k.policy.paths || []).join(', ');
       document.getElementById('key-created').style.display = 'none';
       document.getElementById('key-submit').textContent = 'Сохранить';

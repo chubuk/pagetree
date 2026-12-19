@@ -62,6 +62,7 @@ pre code{background:0;padding:0}
     <a href="/admin/email" class="nav-link admin-link" style="display:none">Почта</a>
     <a href="/content/admin/" class="nav-link admin-link" style="display:none">Страницы</a>
     <a href="/content/admin/keys.html" class="nav-link admin-link active" style="display:none">Ключи и доступы</a>
+    <a href="/content/admin/seo.html" class="nav-link admin-link" style="display:none">SEO-файлы</a>
     <a href="/content/admin/theme.html" class="nav-link admin-link" style="display:none">Дизайн</a>
   </div>
   <div class="header__user">
@@ -108,7 +109,11 @@ pre code{background:0;padding:0}
       <div class="field"><label>Медиа</label>
         <select id="key-media"><option value="none">нет</option><option value="r">чтение</option><option value="w">запись</option><option value="rw" selected>чтение+запись</option></select>
       </div>
+      <div class="field"><label>SEO</label>
+        <select id="key-seo"><option value="none">нет</option><option value="r">чтение</option><option value="w">запись</option><option value="rw" selected>чтение+запись</option></select>
+      </div>
     </div>
+    <div class="hint" style="margin-top:4px">SEO — доступ к файлам robots.txt и llms.txt (DataDir).</div>
     <div class="field" style="margin-top:12px">
       <label>Ограничение путей (префиксы через запятую, пусто = всё)</label>
       <input type="text" id="key-paths" placeholder="pages/blog/, news/">

@@ -124,5 +124,9 @@ func (e *Engine) AgentAPI() http.Handler { return e.agentAPI() }
 // KeysAPI — AI-key management. Consumer wraps with auth middleware.
 func (e *Engine) KeysAPI() http.Handler { return e.keysAPI() }
 
+// SeoAPI — robots.txt/llms.txt file editor (allowlist). Consumer wraps with
+// super-admin auth (site-level files).
+func (e *Engine) SeoAPI() http.Handler { return e.seoAPI() }
+
 // AdminUIHandler — Vditor UI shell (static, no secrets).
 func (e *Engine) AdminUIHandler() http.Handler { return e.adminUIHandler() }

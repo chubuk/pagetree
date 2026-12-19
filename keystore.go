@@ -36,6 +36,7 @@ type KeyPolicy struct {
 	Pages string   `json:"pages"` // "r", "rw", "w", "none"
 	News  string   `json:"news"`
 	Media string   `json:"media"`
+	Seo   string   `json:"seo,omitempty"`   // SEO-файлы DataDir: robots.txt, llms.txt
 	Paths []string `json:"paths,omitempty"` // префиксы путей (пусто = без ограничений)
 }
 
@@ -323,6 +324,8 @@ func CheckPolicy(policy KeyPolicy, resource string, write bool) bool {
 		scope = policy.News
 	case "media":
 		scope = policy.Media
+	case "seo":
+		scope = policy.Seo
 	default:
 		return false
 	}
@@ -344,7 +347,12 @@ func validatePolicy(p KeyPolicy) error {
 		"pages": p.Pages,
 		"news":  p.News,
 		"media": p.Media,
+		"seo":   p.Seo,
 	} {
+		// пусто ≡ none: старые keys.json/PUT без поля seo остаются валидными
+		if scope == "" {
+			continue
+		}
 		switch scope {
 		case "r", "rw", "w", "none":
 		default:

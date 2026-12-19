@@ -53,7 +53,8 @@
 |---|---|
 | `sitemap.xml` | Все опубликованные страницы + новости |
 | `llms.txt` | Markdown-оглавление сайта (llms.txt v2 spec) |
-| `robots.txt` | Редактируемый в админке + AI-ботовые секции |
+| `robots.txt` | Редактируемый в админке (override в DataDir) + AI-ботовые секции |
+| `llms.txt` override | Файл `DataDir/llms.txt` полностью заменяет сгенерированное оглавление |
 
 ## Абсолютные URL
 

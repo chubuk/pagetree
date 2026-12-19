@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PageTree — SEO-файлы</title>
+<link rel="stylesheet" href="/theme/assets/css/tokens.css">
+<link rel="stylesheet" href="/theme/assets/css/shell.css">
+<script src="/content/admin/theme-switch.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans,system-ui,-apple-system,sans-serif);background:var(--bg,#f5f7fa);color:var(--fg,#212529);min-height:100vh;display:flex;flex-direction:column;max-width:none;margin:0;padding:0}
+.wrap{max-width:960px;width:100%;margin:0 auto;padding:24px 16px;flex:1}
+h1{font-size:1.3rem;margin-bottom:16px}
+.card{background:var(--surface,#fff);color:var(--fg,#212529);border:1px solid var(--border,#e9ecef);border-radius:8px;padding:16px;margin-bottom:16px}
+.card h2{font-size:1.05rem;margin-bottom:4px}
+.card .sub{font-size:.82rem;color:var(--muted,#5c636a);margin-bottom:12px}
+.badge{display:inline-block;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:10px;vertical-align:middle;margin-left:8px}
+.badge.file{background:var(--success-bg,#ebfbee);color:var(--success,#2f9e44)}
+.badge.default{background:var(--surface-2,#f1f3f5);color:var(--muted,#5c636a)}
+.badge.generated{background:var(--brand-50,#edf2ff);color:var(--brand-700,#3b5bdb)}
+textarea{width:100%;min-height:220px;padding:.6rem;border:1px solid var(--border-input,#868e96);border-radius:4px;font-family:ui-monospace,SFMono-Regular,monospace;font-size:.85rem;line-height:1.45;background:var(--surface,#fff);color:var(--fg,#212529);resize:vertical}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px}
+button{padding:.45rem .9rem;border:1px solid var(--border-input,#868e96);border-radius:4px;background:var(--surface,#fff);color:var(--fg,#212529);cursor:pointer;font-size:.85rem}
+button:hover{background:var(--surface-2,#f8f9fa)}
+button.primary{background:var(--brand-600,#4263eb);color:#fff;border-color:var(--brand-600,#4263eb)}
+button.primary:hover{background:var(--brand-700,#3b5bdb);border-color:var(--brand-700,#3b5bdb)}
+button.danger{color:var(--danger,#e03131);border-color:var(--danger,#e03131)}
+button.danger:hover{background:var(--danger-bg,#fff5f5)}
+.hint{font-size:.82rem;color:var(--muted,#5c636a);margin-top:10px}
+code{background:var(--surface-2,#f8f9fa);color:var(--fg,#212529);padding:1px 5px;border-radius:3px;font-size:.82rem}
+.status{padding:.5rem 1rem;font-size:.85rem;border-radius:4px;display:none;margin-bottom:12px}
+.status.ok{display:block;background:var(--success-bg,#ebfbee);color:var(--success,#2f9e44)}
+.status.err{display:block;background:var(--danger-bg,#fff5f5);color:var(--danger,#e03131)}
+.footer{background:var(--surface-2,#f8f9fa);color:var(--muted,#5c636a);text-align:center;padding:10px;font-size:12px;border-top:1px solid var(--border,#e9ecef)}
+.footer .theme-toggle{margin-left:8px;background:transparent;border:1px solid var(--border-strong,#dee2e6);border-radius:6px;color:inherit;padding:2px 8px;font:inherit;font-size:12px;cursor:pointer;min-height:24px}
+.footer .theme-toggle:hover{background:var(--surface,#fff);color:var(--fg,#212529)}
+</style>
+</head>
+<body>
+
+<nav class="header">
+  <button type="button" class="header__toggle" aria-label="Меню" aria-expanded="false" onclick="document.querySelector('.header__nav').classList.toggle('active');this.setAttribute('aria-expanded',document.querySelector('.header__nav').classList.contains('active'))">☰</button>
+  <a href="/" class="header__logo">MCP IS</a>
+  <div class="header__nav">
+    <a href="/dashboard" class="nav-link">Панель</a>
+    <a href="/shops" class="nav-link">Магазины</a>
+    <a href="/ai-keys" class="nav-link">AI-ключи</a>
+    <a href="/settings" class="nav-link">Настройки</a>
+    <a href="/admin/users" class="nav-link admin-link" style="display:none">Админ</a>
+    <a href="/admin/server" class="nav-link admin-link" style="display:none">Сервер</a>
+    <a href="/admin/backup" class="nav-link admin-link" style="display:none">Бэкапы</a>
+    <a href="/admin/email" class="nav-link admin-link" style="display:none">Почта</a>
+    <a href="/content/admin/" class="nav-link admin-link" style="display:none">Страницы</a>
+    <a href="/content/admin/keys.html" class="nav-link admin-link" style="display:none">Ключи и доступы</a>
+    <a href="/content/admin/seo.html" class="nav-link admin-link active" style="display:none">SEO-файлы</a>
+    <a href="/content/admin/theme.html" class="nav-link admin-link" style="display:none">Дизайн</a>
+  </div>
+  <div class="header__user">
+    <span id="user-nickname"></span>
+    <button type="button" class="theme-toggle btn btn--sm">Авто</button>
+    <button class="btn--sm" onclick="app.logout()">Выйти</button>
+  </div>
+</nav>
+<script src="role-gate.js" data-redirect="1"></script>
+
+<div class="wrap">
+  <h1>SEO-файлы (PageTree)</h1>
+  <div class="status" id="status"></div>
+
+  <div class="card">
+    <h2>robots.txt<span class="badge" id="badge-robots"></span></h2>
+    <div class="sub">Публичный адрес: <code>/robots.txt</code>. Без файла отдаётся встроенный дефолт с директивой <code>Sitemap</code>.</div>
+    <textarea id="editor-robots" spellcheck="false"></textarea>
+    <div class="row">
+      <button class="primary" onclick="app.save('robots.txt')">Сохранить</button>
+      <button class="danger" onclick="app.reset('robots.txt')">Сбросить (удалить файл)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>llms.txt<span class="badge" id="badge-llms"></span></h2>
+    <div class="sub">Публичный адрес: <code>/llms.txt</code>. Без файла оглавление генерируется из страниц и новостей; файл-override полностью его заменяет.</div>
+    <textarea id="editor-llms" spellcheck="false"></textarea>
+    <div class="row">
+      <button class="primary" onclick="app.save('llms.txt')">Сохранить</button>
+      <button class="danger" onclick="app.reset('llms.txt')">Сбросить (удалить файл)</button>
+    </div>
+  </div>
+
+  <div class="hint">Правки видны на публичных адресах с задержкой до 60 секунд (кеш). Сброс возвращает встроенный дефолт (robots.txt) или сгенерированное оглавление (llms.txt).</div>
+</div>
+
+<script src="seo.js"></script>
+<footer class="footer">
+  <p>PageTree <button type="button" class="theme-toggle">Авто</button></p>
+</footer>
+</body>
+</html>

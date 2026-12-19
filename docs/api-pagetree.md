@@ -49,17 +49,27 @@ PageTree — контент-движок (`.md` + sidecar `.json`), встраи
 | GET | `/news`, `/news/{path}` | news:r | То же для новостей |
 | PUT | `/news/{path}` | news:w | Сохранить новость |
 | DELETE | `/news/{path}` | news:w | Удалить новость |
-| POST | `/upload` | media:w | Загрузка файла (multipart: `file`, `dir`) |
+| POST | `/upload` | media:w | Загрузка файла (multipart: `file`, `dir`; свой лимит тела 20 МБ) |
 | GET | `/menu` | pages:r | Меню сайта (JSON) |
+| GET | `/section/{path}` | pages/news:r | section.json каталога (без файла — дефолты); ресурс по префиксу пути |
+| PUT | `/section/{path}` | pages/news:w | Сохранить section.json: `{json:{title, menu_title, order, menu}}` |
+| GET | `/media?path=` | media:r | Список медиа каталога (parity с MCP) |
+| DELETE | `/media/{path}` | media:w | Удалить медиафайл (или `?path=`) |
+| GET | `/seo` | seo:r | SEO-файлы: оба `{name, content, source}` |
+| GET | `/seo/{name}` | seo:r | robots.txt / llms.txt: `{content, source}` |
+| PUT | `/seo/{name}` | seo:w | Сохранить override: `{content}` |
+| DELETE | `/seo/{name}` | seo:w | Сбросить override |
+
+`GET /pages/{path}` и `GET /news/{path}` **без расширения** возвращают страницу целиком: `{path, url, markdown, meta}` (1:1 с MCP `get_page`); с расширением — сырое содержимое файла. Секции живут только под `pages/` или `news/` — иное → `403`.
 
 ### Политика ключа
-- Scope: `pages`/`news`/`media` × `r` / `rw` / `w` / `none`.
+- Scope: `pages`/`news`/`media`/`seo` × `r` / `rw` / `w` / `none`. Пустое значение ≡ `none` (старые ключи без поля `seo` валидны, к SEO-файлам не допускаются).
 - Path-скоуп: список префиксов путей (например, только `pages/blog/`) — проверяется для `path`/`old_path`/`new_path`/`dir`/`filename`; пусто = без ограничений.
 - Отказ: `403 {"error":"недостаточно прав"}`.
 
 ### Лимиты
-- 10 запросов/с на ключ (burst 30); загрузки — 2/min (burst 2). Превышение → `429`.
-- Тело запроса: до 32 МБ (base64-загрузки); раскодированный файл — до 20 МБ.
+- 10 запросов/с на ключ (burst 30); загрузки — 20/min (burst 20). Превышение → `429`.
+- Тело JSON-запросов (PUT pages/news/section/seo) — 2 МБ, переполнение → `413`; `/upload` — свой лимит 20 МБ (multipart). MCP-эндпоинт: тело до 32 МБ (base64-загрузки), раскодированный файл — до 20 МБ.
 
 ## 3. Admin Content API — `/api/admin/content/` (JWT, admin)
 
@@ -91,6 +101,19 @@ PageTree — контент-движок (`.md` + sidecar `.json`), встраи
 | DELETE | `/{id}` | Удалить безвозвратно |
 
 Формат ключа: `ptk_live_<64hex>` (или `ptk_test_`), хранится только SHA-256-хэш; опционально AES-256-GCM шифрование `keys.json`.
+
+## 4a. Admin SEO API — `/api/admin/content/seo/` (JWT, super_admin)
+
+Редактор SEO-файлов. Имя файла — жёсткий allowlist `{robots.txt, llms.txt}`. Override-файлы живут в `DataDir`; без файла robots.txt отдаёт встроенный дефолт (с `Sitemap:`), llms.txt — генерируется из контента. Cache-Control у публичных адресов — 60с.
+
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/` | Оба файла: `{files:[{name, content, source}]}` (без override контент = дефолт/генерация) |
+| GET | `/{name}` | Один файл: `{name, content, source}` |
+| PUT | `/{name}` | Сохранить override: `{content}` (тело до 1 МБ, переполнение → 413) |
+| DELETE | `/{name}` | Сбросить override (файл удаляется из DataDir) |
+
+`source`: `file` (override) / `default` (встроенный дефолт robots) / `generated` (сгенерированное llms-оглавление).
 
 ## 5. Форматы данных (sidecar JSON)
 
@@ -127,7 +150,7 @@ PageTree — контент-движок (`.md` + sidecar `.json`), встраи
 | 401 | Нет/невалидный токен |
 | 403 | Нет прав (scope / path-скоуп) |
 | 404 | Не найдено |
-| 413 | Файл слишком большой (>20 МБ) |
+| 413 | Тело/файл слишком большие (>20 МБ загрузки; >2 МБ JSON Agent API; >1 МБ SEO API) |
 | 429 | Превышен лимит запросов |
 | 500 | Внутренняя ошибка |
 

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"path"
+	"strings"
 
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
@@ -21,27 +22,31 @@ type policyCheck struct {
 // mcpPolicyMap — single source of truth for tool→scope mapping.
 // Must stay 1:1 with REST routes (verified by TestMCPPolicyParity).
 var mcpPolicyMap = map[string]policyCheck{
-	"list_pages":   {"pages", false},
-	"get_page":     {"pages", false},
-	"save_page":    {"pages", true},
-	"delete_page":  {"pages", true},
-	"rename_page":  {"pages", true},
-	"list_news":    {"news", false},
-	"get_news":     {"news", false},
-	"save_news":    {"news", true},
-	"delete_news":  {"news", true},
-	"list_media":   {"media", false},
-	"upload_media": {"media", true},
-	"delete_media": {"media", true},
-	"get_menu":     {"pages", false},
+	"list_pages":     {"pages", false},
+	"get_page":       {"pages", false},
+	"save_page":      {"pages", true},
+	"delete_page":    {"pages", true},
+	"rename_page":    {"pages", true},
+	"list_news":      {"news", false},
+	"get_news":       {"news", false},
+	"save_news":      {"news", true},
+	"delete_news":    {"news", true},
+	"list_media":     {"media", false},
+	"upload_media":   {"media", true},
+	"delete_media":   {"media", true},
+	"get_menu":       {"pages", false},
+	"get_seo_file":   {"seo", false},
+	"save_seo_file":  {"seo", true},
+	"reset_seo_file": {"seo", true},
 }
 
 // policyGuard enforces the key's policy on every MCP tool call (fail-closed).
-// Also enforces path-scope (KeyPolicy.Paths) on path-like arguments.
+// Section tools get a dynamic resource from the path argument's first segment
+// (pages|news); everything else maps through the static mcpPolicyMap.
 func (e *Engine) policyGuard(h server.ToolHandlerFunc) server.ToolHandlerFunc {
 	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		name := req.Params.Name
-		pc, ok := mcpPolicyMap[name]
+		resource, write, ok := mcpToolScope(name, req)
 		if !ok {
 			return mcp.NewToolResultError("инструмент " + name + " не имеет политики доступа"), nil
 		}
@@ -49,12 +54,12 @@ func (e *Engine) policyGuard(h server.ToolHandlerFunc) server.ToolHandlerFunc {
 		if key == nil {
 			return mcp.NewToolResultError("нет аутентифицированного ключа"), nil
 		}
-		if !CheckPolicy(key.Policy, pc.resource, pc.write) {
+		if !CheckPolicy(key.Policy, resource, write) {
 			access := "чтение"
-			if pc.write {
+			if write {
 				access = "запись"
 			}
-			return mcp.NewToolResultError(fmt.Sprintf("недостаточно прав: инструмент %q требует %s ресурса %q", name, access, pc.resource)), nil
+			return mcp.NewToolResultError(fmt.Sprintf("недостаточно прав: инструмент %q требует %s ресурса %q", name, access, resource)), nil
 		}
 		for _, p := range argPaths(req.GetArguments()) {
 			if !PathAllowed(key.Policy, p) {
@@ -70,6 +75,29 @@ func (e *Engine) policyGuard(h server.ToolHandlerFunc) server.ToolHandlerFunc {
 		}
 		return h(ctx, req)
 	}
+}
+
+// mcpToolScope resolves (resource, write) for a tool call. Section tools take
+// the resource from the path argument's first segment (pages|news); unknown
+// prefix or tool → not ok.
+func mcpToolScope(name string, req mcp.CallToolRequest) (string, bool, bool) {
+	if name == "get_section" || name == "save_section" {
+		p, _ := req.GetArguments()["path"].(string)
+		first := p
+		if i := strings.IndexByte(p, '/'); i >= 0 {
+			first = p[:i]
+		}
+		first = strings.Trim(first, "/")
+		if first != "pages" && first != "news" {
+			return "", false, false
+		}
+		return first, name == "save_section", true
+	}
+	pc, ok := mcpPolicyMap[name]
+	if !ok {
+		return "", false, false
+	}
+	return pc.resource, pc.write, true
 }
 
 // argPaths extracts path-like arguments for path-scope checks.
@@ -96,7 +124,7 @@ func argPaths(args map[string]any) []string {
 // AgentMCPHandler returns an http.Handler serving the MCP endpoint.
 // Auth (Bearer ptk_*) is applied via KeyAuthMW at the call site.
 func (e *Engine) AgentMCPHandler() http.Handler {
-	s := server.NewMCPServer("pagetree", "0.4.0",
+	s := server.NewMCPServer("pagetree", "0.5.8",
 		server.WithToolCapabilities(true),
 		server.WithRecovery(),
 	)
@@ -240,6 +268,43 @@ func (e *Engine) registerMCPTools(s *server.MCPServer) {
 		mcp.WithDescription("Get site menu as JSON: pages with menu=true (sorted by order) and news sections with counts."),
 		mcp.WithReadOnlyHintAnnotation(true),
 	), e.mcpGetMenu())
+
+	// === SECTIONS ===
+	add(mcp.NewTool("get_section",
+		mcp.WithDescription("Read section.json of a directory (title, menu_title, order, menu). Missing file returns defaults. Resource scope follows the path prefix (pages|news)."),
+		mcp.WithString("path", mcp.Required(), mcp.Description("Directory path, e.g. 'pages/docs' or 'news/updates'")),
+		mcp.WithReadOnlyHintAnnotation(true),
+	), e.mcpGetSection())
+
+	add(mcp.NewTool("save_section",
+		mcp.WithDescription("Write section.json of a directory: {title, menu_title, order, menu}. Note: sections have no date field; news ordering uses each news item's date. Resource scope follows the path prefix (pages|news)."),
+		mcp.WithString("path", mcp.Required(), mcp.Description("Directory path, e.g. 'pages/docs' or 'news/updates'")),
+		mcp.WithObject("json", mcp.Required(), mcp.Description("Section metadata: {title, menu_title, order, menu}")),
+		mcp.WithReadOnlyHintAnnotation(false),
+		mcp.WithDestructiveHintAnnotation(false),
+	), e.mcpSaveSection())
+
+	// === SEO FILES (DataDir: robots.txt, llms.txt) ===
+	add(mcp.NewTool("get_seo_file",
+		mcp.WithDescription("Read a site SEO file: robots.txt (source: file override or built-in default) or llms.txt (file override or generated). Returns content and source."),
+		mcp.WithString("name", mcp.Required(), mcp.Description("File name: 'robots.txt' or 'llms.txt'")),
+		mcp.WithReadOnlyHintAnnotation(true),
+	), e.mcpGetSEOFile())
+
+	add(mcp.NewTool("save_seo_file",
+		mcp.WithDescription("Save a site SEO file override (DataDir/robots.txt or DataDir/llms.txt). The override replaces the built-in robots default or the generated llms.txt listing. Use reset_seo_file to revert."),
+		mcp.WithString("name", mcp.Required(), mcp.Description("File name: 'robots.txt' or 'llms.txt'")),
+		mcp.WithString("content", mcp.Required(), mcp.Description("Full file content (plain text)")),
+		mcp.WithReadOnlyHintAnnotation(false),
+		mcp.WithDestructiveHintAnnotation(false),
+	), e.mcpSaveSEOFile())
+
+	add(mcp.NewTool("reset_seo_file",
+		mcp.WithDescription("Delete a site SEO file override: robots.txt falls back to the built-in default, llms.txt — to the generated listing."),
+		mcp.WithString("name", mcp.Required(), mcp.Description("File name: 'robots.txt' or 'llms.txt'")),
+		mcp.WithReadOnlyHintAnnotation(false),
+		mcp.WithDestructiveHintAnnotation(true),
+	), e.mcpResetSEOFile())
 }
 
 // --- Tool handlers ---
@@ -461,6 +526,103 @@ func (e *Engine) mcpGetMenu() server.ToolHandlerFunc {
 	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		menu := e.buildMenu()
 		return mcp.NewToolResultStructured(menu, prettyJSON(menu)), nil
+	}
+}
+
+// --- SEO files ---
+
+func (e *Engine) mcpGetSEOFile() server.ToolHandlerFunc {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		name, err := req.RequireString("name")
+		if err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		content, source, err := e.readSEOFile(name)
+		if err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		result := map[string]any{"name": name, "content": string(content), "source": source}
+		return mcp.NewToolResultStructured(result, prettyJSON(result)), nil
+	}
+}
+
+func (e *Engine) mcpSaveSEOFile() server.ToolHandlerFunc {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		name, err := req.RequireString("name")
+		if err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		content, err := req.RequireString("content")
+		if err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		if err := e.writeSEOFile(name, []byte(content)); err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		result := map[string]any{"ok": true, "name": name, "source": "file"}
+		return mcp.NewToolResultStructured(result, prettyJSON(result)), nil
+	}
+}
+
+func (e *Engine) mcpResetSEOFile() server.ToolHandlerFunc {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		name, err := req.RequireString("name")
+		if err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		if err := e.deleteSEOFile(name); err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		source := "generated"
+		if name == "robots.txt" {
+			source = "default"
+		}
+		result := map[string]any{"ok": true, "name": name, "source": source}
+		return mcp.NewToolResultStructured(result, prettyJSON(result)), nil
+	}
+}
+
+// --- Sections ---
+
+func (e *Engine) mcpGetSection() server.ToolHandlerFunc {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		p, err := req.RequireString("path")
+		if err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		sec, err := e.store.ReadSection(strings.Trim(p, "/"))
+		if err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		result := map[string]any{"path": strings.Trim(p, "/"), "json": sec}
+		return mcp.NewToolResultStructured(result, prettyJSON(result)), nil
+	}
+}
+
+func (e *Engine) mcpSaveSection() server.ToolHandlerFunc {
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		p, err := req.RequireString("path")
+		if err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		rawJSON, ok := req.GetArguments()["json"]
+		if !ok || rawJSON == nil {
+			return mcp.NewToolResultError("json обязателен"), nil
+		}
+		jd, _ := json.Marshal(rawJSON)
+		sec := &SectionMeta{}
+		if err := json.Unmarshal(jd, sec); err != nil {
+			return mcp.NewToolResultError("невалидный JSON секции: " + err.Error()), nil
+		}
+		clean := strings.Trim(p, "/")
+		if !strings.HasPrefix(clean, "pages/") && !strings.HasPrefix(clean, "news/") {
+			return mcp.NewToolResultError("секции живут только под pages/ или news/"), nil
+		}
+		if err := e.store.WriteSection(clean, sec); err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		result := map[string]any{"ok": true, "path": clean}
+		return mcp.NewToolResultStructured(result, prettyJSON(result)), nil
 	}
 }
 
