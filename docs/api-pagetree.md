@@ -19,7 +19,9 @@ PageTree — контент-движок (`.md` + sidecar `.json`), встраи
 |---|---|---|
 | GET | `/` | Главная сайта — `content/pages/index.md` (нет файла → 404, потребитель решает фолбэк) |
 | GET | `/pages/{path...}` | Страница (markdown → HTML); листинг секции; `*_media/` вложения |
+| GET | `/pages/{path}.md` | Сырой markdown страницы (`text/markdown; charset=utf-8`) — цель `<link rel="alternate" type="text/markdown">`; главная — `/pages/index.md`; draft → 404 |
 | GET | `/news/{path...}` | Новость; листинг новостей/блога |
+| GET | `/news/{path}.md` | Сырой markdown новости (`text/markdown; charset=utf-8`) |
 | GET | `/media/{path...}` | Медиафайлы |
 | GET | `/api/content/menu` | Меню сайта (JSON) |
 

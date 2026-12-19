@@ -127,9 +127,18 @@ func (e *Engine) buildPageData(p *Page) PageData {
 	crumbs := e.buildBreadcrumbs(p)
 	jsonld := e.buildJSONLD(p, canonical, ogImage, crumbs)
 
+	// Alternate markdown link — только для реальных страниц (у листингов и
+	// служебных страниц Path пуст, .md-источника у них нет).
 	alternateMD := ""
-	if e.cfg.SiteURL != "" {
-		alternateMD = e.cfg.SiteURL + p.URL + ".md"
+	if e.cfg.SiteURL != "" && p.Path != "" {
+		switch {
+		case p.URL == "/":
+			alternateMD = e.cfg.SiteURL + "/pages/index.md"
+		case strings.HasSuffix(p.URL, "/"):
+			alternateMD = e.cfg.SiteURL + p.URL + "index.md"
+		default:
+			alternateMD = e.cfg.SiteURL + p.URL + ".md"
+		}
 	}
 
 	return PageData{

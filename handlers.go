@@ -57,6 +57,10 @@ func (e *Engine) pageHandler() http.Handler {
 			return
 		}
 		rel := e.stripBase(r.URL.Path, "/pages")
+		if strings.HasSuffix(rel, ".md") {
+			e.servePageMarkdown(w, r, "pages/"+rel)
+			return
+		}
 		if isHomeSlug(rel) {
 			http.Redirect(w, r, e.cfg.BaseURL+"/", http.StatusMovedPermanently)
 			return
@@ -111,6 +115,10 @@ func (e *Engine) newsHandler() http.Handler {
 		rel := e.stripBase(r.URL.Path, "/news")
 		// rel = "", "releases/", "releases/v1.2"
 		rel = strings.Trim(rel, "/")
+		if strings.HasSuffix(rel, ".md") {
+			e.servePageMarkdown(w, r, "news/"+rel)
+			return
+		}
 
 		if rel == "" {
 			e.serveBlogListing(w, r)
@@ -170,6 +178,19 @@ func (e *Engine) newsHandler() http.Handler {
 		cachePublic(w)
 		_, _ = w.Write(html)
 	})
+}
+
+// servePageMarkdown отдаёт сырой markdown по .md-адресу (цель
+// <link rel="alternate" type="text/markdown">). Draft → 404.
+func (e *Engine) servePageMarkdown(w http.ResponseWriter, r *http.Request, rel string) {
+	p, err := e.store.ReadPage(rel)
+	if err != nil || p.Meta.Draft {
+		e.serve404(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+	cachePublic(w)
+	_, _ = w.Write(p.Markdown)
 }
 
 // cachePublic — публичный контент (фрон) кэшируется коротко; админ-API всегда no-store.

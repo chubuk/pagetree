@@ -7,8 +7,14 @@
 ### GET /pages/{path...}
 Страница (draft → 404). Если путь указывает на файл в `_media/`/`media/` — отдаёт байты.
 
+### GET /pages/{path}.md
+Сырой markdown страницы (`text/markdown; charset=utf-8`, кеш 60 с) — цель `<link rel="alternate" type="text/markdown">`. Главная — `/pages/index.md`. Draft/отсутствующий файл → 404. У листингов alternate-ссылки нет.
+
 ### GET /news/{path...}
 Новость. `/news/` — блог-лента (date DESC, `?page=N`). `/news/{section}/` — листинг раздела.
+
+### GET /news/{path}.md
+Сырой markdown новости (`text/markdown; charset=utf-8`); draft/отсутствующий файл → 404.
 
 ### GET /media/{path...}
 Статические файлы (картинки).

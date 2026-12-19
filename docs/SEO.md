@@ -13,7 +13,7 @@
 5. **Open Graph**: `og:title`, `og:description`, `og:image`, `og:url`, `og:type`
 6. **Twitter Card**: `twitter:card`, `twitter:title`, `twitter:description`, `twitter:image`
 7. **JSON-LD**: `Article`/`NewsArticle`/`BlogPosting` + `BreadcrumbList`
-8. `<link rel="alternate" type="text/markdown">` — ссылка на .md версию
+8. `<link rel="alternate" type="text/markdown">` — ссылка на публичный сырой markdown (`/pages/<path>.md`, `/news/<path>.md`; для главной — `/pages/index.md`; у листингов ссылки нет). Адрес отдаёт `text/markdown; charset=utf-8` с `Cache-Control: max-age=60`; draft → 404
 
 ## Поля sidecar JSON (seo.*)
 

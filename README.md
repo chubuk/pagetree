@@ -165,7 +165,7 @@ key, raw, _ := engine.KeyStore().GenerateKey("agent", pagetree.KeyPolicy{
 
 ## SEO
 
-Автоматически в `<head>`: title, description, robots, canonical, Open Graph, Twitter Card, JSON-LD (Article + BreadcrumbList), `<link rel="alternate" type="text/markdown">`. Плюс `sitemap.xml`, `llms.txt` (с override-файлом в DataDir), `robots.txt` (дефолт или override). Редактор SEO-файлов — `/content/admin/seo.html` (Admin SEO API `/api/admin/content/seo/`, только super_admin) и Agent API/MCP (`/api/agent/v1/seo/{name}`, тулзы `*_seo_file`). Подробнее: [docs/SEO.md](docs/SEO.md)
+Автоматически в `<head>`: title, description, robots, canonical, Open Graph, Twitter Card, JSON-LD (Article + BreadcrumbList), `<link rel="alternate" type="text/markdown">` (ведёт на публичный сырой markdown: `/pages/<path>.md`, `/news/<path>.md`, для главной — `/pages/index.md`). Плюс `sitemap.xml`, `llms.txt` (с override-файлом в DataDir), `robots.txt` (дефолт или override). Редактор SEO-файлов — `/content/admin/seo.html` (Admin SEO API `/api/admin/content/seo/`, только super_admin) и Agent API/MCP (`/api/agent/v1/seo/{name}`, тулзы `*_seo_file`). Подробнее: [docs/SEO.md](docs/SEO.md)
 
 ## Безопасность
 
@@ -189,6 +189,6 @@ key, raw, _ := engine.KeyStore().GenerateKey("agent", pagetree.KeyPolicy{
 ## Тесты
 
 ```bash
-go test ./...    # 95 тестов
+go test ./...    # 96 тестов
 go vet ./...
 ```

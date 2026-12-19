@@ -44,8 +44,8 @@ func TestHomeHandler(t *testing.T) {
 		}
 	}
 
-	// All index forms redirect to "/".
-	for _, p := range []string{"/pages/index", "/pages/index/", "/pages/index.md", "/pages/index.md/"} {
+	// All index HTML forms redirect to "/"; /pages/index.md отдаёт сырой markdown.
+	for _, p := range []string{"/pages/index", "/pages/index/", "/pages/index.md/"} {
 		rec := httptest.NewRecorder()
 		eng.PageHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, p, nil))
 		if rec.Code != http.StatusMovedPermanently || rec.Header().Get("Location") != "/" {
@@ -104,5 +104,78 @@ func TestErrorPages(t *testing.T) {
 	eng2.serve500(rec)
 	if rec.Code != http.StatusInternalServerError {
 		t.Error("500 fallback broken")
+	}
+}
+
+// TestPublicMarkdownAlternate: alternate-ссылки отдают сырой markdown.
+func TestPublicMarkdownAlternate(t *testing.T) {
+	eng, _ := newThemeEngine(t)
+	if err := eng.store.WritePage("pages/index.md", []byte("# Главная\n\nПривет"), &PageMeta{Title: "Главная"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := eng.store.WritePage("pages/about.md", []byte("# О нас\n\nТекст"), &PageMeta{Title: "О нас", Menu: true, Order: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if err := eng.store.WritePage("pages/hidden.md", []byte("# Черновик"), &PageMeta{Title: "Черновик", Draft: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := eng.store.WritePage("news/updates/post.md", []byte("# Пост\n\nНовость"), &PageMeta{Title: "Пост", Date: "2026-12-19"}); err != nil {
+		t.Fatal(err)
+	}
+
+	checkMD := func(url, want string) {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		eng.PageHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, url, nil))
+		if rec.Code != http.StatusOK {
+			t.Errorf("%s → %d, want 200", url, rec.Code)
+			return
+		}
+		if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/markdown") {
+			t.Errorf("%s Content-Type = %q, want text/markdown", url, ct)
+		}
+		if rec.Body.String() != want {
+			t.Errorf("%s body = %q, want %q", url, rec.Body.String(), want)
+		}
+	}
+	checkMD("/pages/about.md", "# О нас\n\nТекст")
+	checkMD("/pages/index.md", "# Главная\n\nПривет")
+
+	rec := httptest.NewRecorder()
+	eng.NewsHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/news/updates/post.md", nil))
+	if rec.Code != http.StatusOK || rec.Body.String() != "# Пост\n\nНовость" || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/markdown") {
+		t.Errorf("news .md → %d %q %q", rec.Code, rec.Header().Get("Content-Type"), rec.Body.String())
+	}
+
+	for _, url := range []string{"/pages/hidden.md", "/pages/nope.md", "/news/updates/nope.md"} {
+		rec := httptest.NewRecorder()
+		if strings.HasPrefix(url, "/news") {
+			eng.NewsHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, url, nil))
+		} else {
+			eng.PageHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, url, nil))
+		}
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("%s → %d, want 404", url, rec.Code)
+		}
+	}
+
+	// alternate-ссылки: страница/главная/новость ведут на рабочие .md-адреса,
+	// у листингов ссылки нет.
+	get := func(h http.Handler, url string) string {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, url, nil))
+		return rec.Body.String()
+	}
+	home := get(eng.HomeHandler(), "/")
+	if !strings.Contains(home, `rel="alternate" type="text/markdown" href="https://test.ru/pages/index.md"`) {
+		t.Error("home alternate должен вести на /pages/index.md")
+	}
+	about := get(eng.PageHandler(), "/pages/about")
+	if !strings.Contains(about, `rel="alternate" type="text/markdown" href="https://test.ru/pages/about.md"`) {
+		t.Error("about alternate должен вести на /pages/about.md")
+	}
+	listing := get(eng.PageHandler(), "/pages/docs")
+	if strings.Contains(listing, `type="text/markdown"`) && strings.Contains(listing, `href="https://test.ru/pages/docs.md"`) {
+		t.Error("у листинга не должно быть битого alternate")
 	}
 }

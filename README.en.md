@@ -165,7 +165,7 @@ See [docs/en/MCP.md](docs/en/MCP.md), [docs/mcp-pagetree.md](docs/mcp-pagetree.m
 
 ## SEO
 
-Auto-generated `<head>`: title, description, robots, canonical, Open Graph, Twitter Card, JSON-LD (Article + BreadcrumbList), `<link rel="alternate" type="text/markdown">`. Plus `sitemap.xml`, `llms.txt` (DataDir override), `robots.txt` (default or override). SEO files editor — `/content/admin/seo.html` (Admin SEO API `/api/admin/content/seo/`, super_admin only) and Agent API/MCP (`/api/agent/v1/seo/{name}`, `*_seo_file` tools). See [docs/SEO.md](docs/SEO.md) (Russian)
+Auto-generated `<head>`: title, description, robots, canonical, Open Graph, Twitter Card, JSON-LD (Article + BreadcrumbList), `<link rel="alternate" type="text/markdown">` (points to public raw markdown: `/pages/<path>.md`, `/news/<path>.md`, home — `/pages/index.md`). Plus `sitemap.xml`, `llms.txt` (DataDir override), `robots.txt` (default or override). SEO files editor — `/content/admin/seo.html` (Admin SEO API `/api/admin/content/seo/`, super_admin only) and Agent API/MCP (`/api/agent/v1/seo/{name}`, `*_seo_file` tools). See [docs/SEO.md](docs/SEO.md) (Russian)
 
 ## Security
 
@@ -189,6 +189,6 @@ Auto-generated `<head>`: title, description, robots, canonical, Open Graph, Twit
 ## Tests
 
 ```bash
-go test ./...    # 95 tests
+go test ./...    # 96 tests
 go vet ./...
 ```
