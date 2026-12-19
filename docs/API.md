@@ -64,7 +64,7 @@ multipart: `file` + `dir`. Allowlist: jpg/jpeg/png/webp/gif.
 
 ## Admin SEO API (JWT + super_admin)
 
-Редактор SEO-файлов: `/content/admin/seo.html` (страница в админке, UI-шелл доступен admin/super_admin, защита — серверный `superAdminMW`). Имя файла — жёсткий allowlist `{robots.txt, llms.txt}`; override-файлы пишутся в `DataDir` (0644), без файла robots.txt отдаётся встроенный дефолт (с `Sitemap:`), llms.txt генерируется из контента.
+Редактор SEO-файлов: `/content/admin/seo.html` (страница в панели управления, общий каркас UI доступен admin/super_admin, защита — серверный `superAdminMW`). Имя файла — жёсткий allowlist `{robots.txt, llms.txt}`; override-файлы пишутся в `DataDir` (0644), без файла robots.txt отдаётся встроенный дефолт (с `Sitemap:`), llms.txt генерируется из контента.
 
 | Метод | Путь | Описание |
 |---|---|---|

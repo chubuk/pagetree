@@ -19,7 +19,7 @@ curl -X POST https://your-site.ru/api/agent/mcp \
 
 ## Конфигурация MCP-клиента
 
-Готовые конфиги для 10 клиентов (Claude Desktop, Cursor, VS Code, MiMoCode, OpenCode, LibreChat, Open WebUI, Cline, Cherry Studio, Continue) генерируются в админке на странице «Ключи и доступы» (`/content/admin/keys.html`): выбор агента → текст конфига → «Скачать файл» или «Скачать .env» (адреса REST/MCP + ключ). Ниже — пример вручную.
+Готовые конфиги для 10 клиентов (Claude Desktop, Cursor, VS Code, MiMoCode, OpenCode, LibreChat, Open WebUI, Cline, Cherry Studio, Continue) генерируются в панели управления на странице «Ключи и доступы» (`/content/admin/keys.html`): выбор агента → текст конфига → «Скачать файл» или «Скачать .env» (адреса REST/MCP + ключ). Ниже — пример вручную.
 
 ### Claude Desktop (`claude_desktop_config.json`)
 
@@ -44,7 +44,7 @@ curl -X POST https://your-site.ru/api/agent/mcp \
 
 Полный справочник с аргументами и scope — [docs/mcp-pagetree.md](mcp-pagetree.md).
 
-| Тул | Что делает | Scope |
+| Инструмент | Что делает | Scope |
 |---|---|---|
 | `list_pages`, `get_page` | Дерево страниц; страница `{path, url, markdown, meta}` | pages:r |
 | `save_page`, `delete_page`, `rename_page` | Запись/удаление/переименование тройки (только `.md`) | pages:w |
@@ -55,7 +55,7 @@ curl -X POST https://your-site.ru/api/agent/mcp \
 | `get_section`, `save_section` | `section.json` каталога: чтение (без файла — дефолты) / запись `{title, menu_title, order, menu}` | pages или news — по префиксу `path` |
 | `get_seo_file`, `save_seo_file`, `reset_seo_file` | robots.txt / llms.txt: чтение `{content, source}`, запись override, сброс override | seo:r / seo:w |
 
-Примеры новых тулз:
+Примеры новых инструментов:
 
 ```json
 {"jsonrpc":"2.0","method":"tools/call","id":10,"params":{
@@ -149,7 +149,7 @@ curl -X POST https://your-site.ru/api/agent/mcp \
 
 ## Политика доступа (scope)
 
-Каждый тул имеет scope: `pages`/`news`/`media`/`seo` × `r`/`rw`/`w`/`none`. Ключ проверяется на каждый вызов; пустое значение ≡ `none`, старые ключи без поля `seo` валидны, но к SEO-файлам не допускаются (fail-closed).
+Каждый инструмент имеет scope: `pages`/`news`/`media`/`seo` × `r`/`rw`/`w`/`none`. Ключ проверяется на каждый вызов; пустое значение ≡ `none`, старые ключи без поля `seo` валидны, но к SEO-файлам не допускаются (fail-closed).
 
 | Scope | Тулы |
 |---|---|
@@ -188,7 +188,7 @@ location = /api/agent/mcp {
 {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"..."}],"structuredContent":{"items":[...],"total":5}}}
 ```
 
-Ошибка (тул):
+Ошибка (инструмент):
 ```json
 {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"file not found"}],"isError":true}}
 ```

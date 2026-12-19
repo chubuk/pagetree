@@ -9,11 +9,11 @@ MCP (Model Context Protocol) эндпоинт PageTree для ИИ-агенто�
 - **Сессия:** `initialize` возвращает `Mcp-Session-Id` — обязателен для последующих вызовов
 - **Body cap:** 32 МБ (base64-загрузки); раскодированный файл — 20 МБ
 
-Готовые конфиги для 10 клиентов (Claude Desktop, Cursor, VS Code, MiMoCode, OpenCode, LibreChat, Open WebUI, Cline, Cherry Studio, Continue) — в админке на странице «Ключи и доступы» (`/content/admin/keys.html`): выбор агента → «Скачать файл» или «Скачать .env». Плейсхолдеры шаблонов: `{{KEY_NAME}}` (имя ключа), `{{URL}}` (этот эндпоинт), `{{API_KEY}}` (raw-ключ).
+Готовые конфиги для 10 клиентов (Claude Desktop, Cursor, VS Code, MiMoCode, OpenCode, LibreChat, Open WebUI, Cline, Cherry Studio, Continue) — в панели управления на странице «Ключи и доступы» (`/content/admin/keys.html`): выбор агента → «Скачать файл» или «Скачать .env». Плейсхолдеры шаблонов: `{{KEY_NAME}}` (имя ключа), `{{URL}}` (этот эндпоинт), `{{API_KEY}}` (raw-ключ).
 
 ## Инструменты (18)
 
-| Тул | Scope | Аргументы | Описание |
+| Инструмент | Scope | Аргументы | Описание |
 |---|---|---|---|
 | `list_pages` | pages:r | `root?`, `page?`, `per_page?` | Дерево страниц |
 | `get_page` | pages:r | `path` | Страница: markdown + метаданные |

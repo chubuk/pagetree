@@ -30,7 +30,7 @@ func main() {
     http.Handle("GET /theme/assets/", engine.ThemeHandler()) // CSS/картинки темы
     http.Handle("GET /api/content/menu", engine.MenuHandler())
 
-    // Админка — обернуть своей auth middleware
+    // Панель управления — обернуть своей auth middleware
     http.Handle("/api/admin/content/", myAuthMW(engine.ContentAPI()))
     http.Handle("/api/admin/content/keys/", myAuthMW(engine.KeysAPI()))
     // Редактор темы — ТОЛЬКО super-admin (шаблоны = доверенный HTML)
@@ -120,21 +120,21 @@ content/theme/
     breadcrumbs.html  pagination.html
   assets/css/
     tokens.css         # :root (свет) + @media(dark) + [data-theme=dark] — ЕДИНЫЙ источник. Без element-правил
-    shell.css          # каркас админки: header/nav/кнопки (общий для pagetree-админки и SPA)
+    shell.css          # каркас панели управления: header/nav/кнопки (общий для панели управления pagetree и SPA)
     main.css           # публичный контент: body/.content/.breadcrumbs/.items/.pagination
 ```
 
 Правила:
 - имя шаблона = путь без `.html` (`layouts/page`, `partials/breadcrumbs`); имена уникальны;
-- цвета/тени/радиусы — токены в `assets/css/tokens.css` (`:root` + `prefers-color-scheme: dark` + `[data-theme="dark"]` для ручного выбора); правка токена меняет и сайт, и админку;
-- переключатель темы `Авто / Светлая / Тёмная` — в подвале сайта, в подвале SPA mcp-is и в шапке админки pagetree (рядом с «Выйти»); выбор хранится в `localStorage("theme")`, `Авто` следует системной схеме;
-- `main.css` грузят только публичные страницы, `shell.css` — админки (см. `layout-head.html` и admin-страницы);
+- цвета/тени/радиусы — токены в `assets/css/tokens.css` (`:root` + `prefers-color-scheme: dark` + `[data-theme="dark"]` для ручного выбора); правка токена меняет и сайт, и панель управления;
+- переключатель темы `Авто / Светлая / Тёмная` — в подвале сайта, в подвале SPA mcp-is и в шапке панели управления pagetree (рядом с «Выйти»); выбор хранится в `localStorage("theme")`, `Авто` следует системной схеме;
+- `main.css` грузят только публичные страницы, `shell.css` — панели управления (см. `layout-head.html` и admin-страницы);
 - шаблоны экранируются автоматически; произвольный код/файлы/среда недоступны;
 - шапка/навигация публичного сайта строятся из меню (`/api/content/menu`, кэш 15 с): пункты с `menu:true`, подпись — `menu_title` (иначе `title`), один пункт «Блог» → `/news/`, при >6 пунктах — выпадающее «Ещё ▾»;
 - своя страница: `layouts/<layout>.html` + `"layout": "<layout>"` в sidecar;
 - ассеты отдаются с `/theme/assets/…` (`engine.ThemeHandler()`), расширения — из allowlist (`css`, изображения, шрифты).
 
-Редактирование из админки (`/content/admin/theme.html`, вкладка «Дизайн»): список файлов темы, редактор `.html`/`.css`, «Сохранить» (шаблон валидируется **до** записи — не компилируется → `400` и файл не пишется), «Восстановить дефолт» (копирует встроенную тему на диск), предпросмотр в iframe. Запись идёт через `engine.ThemeAPI()` — **обязательно** оберните её super-admin middleware; agent-ключам `ptk_*` этот API недоступен.
+Редактирование из панели управления (`/content/admin/theme.html`, вкладка «Дизайн»): список файлов темы, редактор `.html`/`.css`, «Сохранить» (шаблон валидируется **до** записи — не компилируется → `400` и файл не пишется), «Восстановить дефолт» (копирует встроенную тему на диск), предпросмотр в iframe. Запись идёт через `engine.ThemeAPI()` — **обязательно** оберните её super-admin middleware; agent-ключам `ptk_*` этот API недоступен.
 
 ## AI-ключи (доступ агентов)
 
@@ -146,11 +146,11 @@ key, raw, _ := engine.KeyStore().GenerateKey("agent", pagetree.KeyPolicy{
 // raw = "ptk_live_<64hex>" — сохраните, повторно получить нельзя
 ```
 
-Формат: `ptk_live_<64hex>`. Хранится как SHA-256 хэш. Опционально AES-256-GCM шифрование `keys.json`. Политика (scope + path-скоуп) проверяется на каждый вызов REST и MCP; scope: `pages`/`news`/`media`/`seo` × `r`/`rw`/`w`/`none` (пусто ≡ `none`, старые ключи без `seo` валидны и к SEO-файлам не допускаются); лимит — 10 req/s на ключ (burst 30), загрузки — 20/min (burst 20). Управление ключами — страница «Ключи и доступы» в админке (`/content/admin/keys.html`, пункт меню после «Страницы»): создание/отзыв, адреса REST/MCP, готовые конфиги 10 MCP-клиентов (Claude Desktop, Cursor, VS Code и др.) и экспорт `.env`. Подробнее: [docs/SECURITY.md](docs/SECURITY.md)
+Формат: `ptk_live_<64hex>`. Хранится как SHA-256 хэш. Опционально AES-256-GCM шифрование `keys.json`. Политика (scope + path-скоуп) проверяется на каждый вызов REST и MCP; scope: `pages`/`news`/`media`/`seo` × `r`/`rw`/`w`/`none` (пусто ≡ `none`, старые ключи без `seo` валидны и к SEO-файлам не допускаются); лимит — 10 req/s на ключ (burst 30), загрузки — 20/min (burst 20). Управление ключами — страница «Ключи и доступы» в панели управления (`/content/admin/keys.html`, пункт меню после «Страницы»): создание/отзыв, адреса REST/MCP, готовые конфиги 10 MCP-клиентов (Claude Desktop, Cursor, VS Code и др.) и экспорт `.env`. Подробнее: [docs/SECURITY.md](docs/SECURITY.md)
 
 ## MCP-тулы (18 операций)
 
-| Тул | Описание | Scope |
+| Инструмент | Описание | Scope |
 |---|---|---|
 | `list_pages` / `get_page` | Чтение страниц | pages:r |
 | `save_page` / `delete_page` / `rename_page` | Запись страниц | pages:w |
@@ -165,7 +165,7 @@ key, raw, _ := engine.KeyStore().GenerateKey("agent", pagetree.KeyPolicy{
 
 ## SEO
 
-Автоматически в `<head>`: title, description, robots, canonical, Open Graph, Twitter Card, JSON-LD (Article + BreadcrumbList), `<link rel="alternate" type="text/markdown">` (ведёт на публичный сырой markdown: `/pages/<path>.md`, `/news/<path>.md`, для главной — `/pages/index.md`). Плюс `sitemap.xml`, `llms.txt` (с override-файлом в DataDir), `robots.txt` (дефолт или override). Редактор SEO-файлов — `/content/admin/seo.html` (Admin SEO API `/api/admin/content/seo/`, только super_admin) и Agent API/MCP (`/api/agent/v1/seo/{name}`, тулзы `*_seo_file`). Подробнее: [docs/SEO.md](docs/SEO.md)
+Автоматически в `<head>`: title, description, robots, canonical, Open Graph, Twitter Card, JSON-LD (Article + BreadcrumbList), `<link rel="alternate" type="text/markdown">` (ведёт на публичный сырой markdown: `/pages/<path>.md`, `/news/<path>.md`, для главной — `/pages/index.md`). Плюс `sitemap.xml`, `llms.txt` (с override-файлом в DataDir), `robots.txt` (дефолт или override). Редактор SEO-файлов — `/content/admin/seo.html` (Admin SEO API `/api/admin/content/seo/`, только super_admin) и Agent API/MCP (`/api/agent/v1/seo/{name}`, инструменты `*_seo_file`). Подробнее: [docs/SEO.md](docs/SEO.md)
 
 ## Безопасность
 

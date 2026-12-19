@@ -60,7 +60,7 @@
 
 - **UI**: `/content/admin/seo.html` — два поля (robots.txt, llms.txt), бейдж источника (`файл-override` / `дефолт` / `генерируется`), «Сохранить» (пишет override в DataDir) и «Сбросить» (удаляет override). Шелл виден ролям admin/super_admin, серверная защита — только `super_admin`.
 - **Admin SEO API** (JWT + `super_admin`): `GET /api/admin/content/seo/`, `GET|PUT|DELETE /api/admin/content/seo/{name}`; allowlist имён `{robots.txt, llms.txt}`, тело PUT до 1 МБ (`413`).
-- **Agent API / MCP**: `/api/agent/v1/seo` и `/api/agent/v1/seo/{name}` (GET/PUT/DELETE), тулзы `get_seo_file` / `save_seo_file` / `reset_seo_file` — только с областью политики `seo` (ключи без `seo` получают `403`/ошибку тула).
+- **Agent API / MCP**: `/api/agent/v1/seo` и `/api/agent/v1/seo/{name}` (GET/PUT/DELETE), инструменты `get_seo_file` / `save_seo_file` / `reset_seo_file` — только с областью политики `seo` (ключи без `seo` получают `403`/ошибку тула).
 - Override читается с диска на каждый запрос; публичные `/robots.txt` и `/llms.txt` отдаются с `Cache-Control: max-age=60` (правки видны с задержкой ≤60 с). Сгенерированный llms.txt кешируется (TTL 1 ч, инвалидация при записи контента).
 
 ## Абсолютные URL
