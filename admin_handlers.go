@@ -525,11 +525,13 @@ func (e *Engine) agentAPI() http.Handler {
 	mux.Handle("GET /pages/{path...}", e.KeyAuthMW("pages", false)(http.HandlerFunc(e.adminReadFile)))
 	// Pages (write) — body cap 2MB + 413
 	mux.Handle("PUT /pages/{path...}", e.KeyAuthMW("pages", true)(e.agentBodyCap(http.HandlerFunc(e.adminWritePage))))
+	mux.Handle("DELETE /pages", e.KeyAuthMW("pages", true)(http.HandlerFunc(e.adminDeletePage)))
 	mux.Handle("DELETE /pages/{path...}", e.KeyAuthMW("pages", true)(http.HandlerFunc(e.adminDeletePage)))
 	// News
 	mux.Handle("GET /news", e.KeyAuthMW("news", false)(http.HandlerFunc(e.adminList)))
 	mux.Handle("GET /news/{path...}", e.KeyAuthMW("news", false)(http.HandlerFunc(e.adminReadFile)))
 	mux.Handle("PUT /news/{path...}", e.KeyAuthMW("news", true)(e.agentBodyCap(http.HandlerFunc(e.adminWritePage))))
+	mux.Handle("DELETE /news", e.KeyAuthMW("news", true)(http.HandlerFunc(e.adminDeletePage)))
 	mux.Handle("DELETE /news/{path...}", e.KeyAuthMW("news", true)(http.HandlerFunc(e.adminDeletePage)))
 	// Sections (динамический ресурс по префиксу пути + path-скоуп)
 	mux.Handle("GET /section/{path...}", e.KeyAuthMWPath(false)(http.HandlerFunc(e.adminGetSection)))

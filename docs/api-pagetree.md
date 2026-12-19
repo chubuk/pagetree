@@ -45,10 +45,10 @@ PageTree — контент-движок (`.md` + sidecar `.json`), встраи
 | GET | `/pages` | pages:r | Дерево страниц (`?root=pages\|news`) |
 | GET | `/pages/{path}` | pages:r | Файл страницы (md + json) |
 | PUT | `/pages/{path}` | pages:w | Сохранить страницу (md + json) |
-| DELETE | `/pages/{path}` | pages:w | Удалить тройку: .md + .json + `*_media/` |
+| DELETE | `/pages/{path}` или `/pages?path=` | pages:w | Удалить тройку: .md + .json + `*_media/` |
 | GET | `/news`, `/news/{path}` | news:r | То же для новостей |
 | PUT | `/news/{path}` | news:w | Сохранить новость |
-| DELETE | `/news/{path}` | news:w | Удалить новость |
+| DELETE | `/news/{path}` или `/news?path=` | news:w | Удалить новость |
 | POST | `/upload` | media:w | Загрузка файла (multipart: `file`, `dir`; свой лимит тела 20 МБ) |
 | GET | `/menu` | pages:r | Меню сайта (JSON) |
 | GET | `/section/{path}` | pages/news:r | section.json каталога (без файла — дефолты); ресурс по префиксу пути |

@@ -450,6 +450,34 @@ func TestAgentMediaParity(t *testing.T) {
 	}
 }
 
+func TestAgentDeleteQueryNoSlash(t *testing.T) {
+	eng, _ := newThemeEngine(t)
+	raw := agentTestKey(t, eng, KeyPolicy{Pages: "rw", News: "rw"})
+	if err := eng.store.WritePage("pages/about.md", []byte("# О сервисе"), &PageMeta{Title: "О сервисе"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := eng.store.WritePage("news/updates/post.md", []byte("# Пост"), &PageMeta{Title: "Пост"}); err != nil {
+		t.Fatal(err)
+	}
+	api := eng.AgentAPI()
+	do := func(url string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("DELETE", url, nil)
+		req.Header.Set("Authorization", "Bearer "+raw)
+		rec := httptest.NewRecorder()
+		api.ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := do("/pages?path=pages/about.md"); rec.Code != http.StatusOK {
+		t.Errorf("DELETE /pages?path= без слэша = %d: %s", rec.Code, rec.Body.String())
+	}
+	if _, err := eng.store.ReadPage("pages/about.md"); err == nil {
+		t.Error("страница не удалена")
+	}
+	if rec := do("/news?path=news/updates/post.md"); rec.Code != http.StatusOK {
+		t.Errorf("DELETE /news?path= без слэша = %d: %s", rec.Code, rec.Body.String())
+	}
+}
+
 func TestAgentUnifiedRead(t *testing.T) {
 	eng, _ := newThemeEngine(t)
 	raw := agentTestKey(t, eng, KeyPolicy{Pages: "rw"})
