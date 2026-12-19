@@ -13,19 +13,22 @@ import (
 func TestMCPPolicyParity(t *testing.T) {
 	// REST route equivalents: tool name → (resource, write)
 	restRoutes := map[string]policyCheck{
-		"list_pages":   {"pages", false}, // GET /api/admin/content/list?root=pages
-		"get_page":     {"pages", false}, // GET /api/admin/content/file?path=...
-		"save_page":    {"pages", true},  // PUT /api/admin/content/page
-		"delete_page":  {"pages", true},  // DELETE /api/admin/content/page
-		"rename_page":  {"pages", true},  // POST /api/admin/content/rename
-		"list_news":    {"news", false},  // GET /api/admin/content/list?root=news
-		"get_news":     {"news", false},  // GET /api/admin/content/file?path=...
-		"save_news":    {"news", true},   // PUT /api/admin/content/page (news path)
-		"delete_news":  {"news", true},   // DELETE /api/admin/content/page (news path)
-		"list_media":   {"media", false}, // GET /api/admin/content/media
-		"upload_media": {"media", true},  // POST /api/admin/content/upload
-		"delete_media": {"media", true},  // DELETE /api/admin/content/media
-		"get_menu":     {"pages", false}, // GET /api/content/menu
+		"list_pages":     {"pages", false}, // GET /api/admin/content/list?root=pages
+		"get_page":       {"pages", false}, // GET /api/admin/content/file?path=...
+		"save_page":      {"pages", true},  // PUT /api/admin/content/page
+		"delete_page":    {"pages", true},  // DELETE /api/admin/content/page
+		"rename_page":    {"pages", true},  // POST /api/admin/content/rename
+		"list_news":      {"news", false},  // GET /api/admin/content/list?root=news
+		"get_news":       {"news", false},  // GET /api/admin/content/file?path=...
+		"save_news":      {"news", true},   // PUT /api/admin/content/page (news path)
+		"delete_news":    {"news", true},   // DELETE /api/admin/content/page (news path)
+		"list_media":     {"media", false}, // GET /api/admin/content/media
+		"upload_media":   {"media", true},  // POST /api/admin/content/upload
+		"delete_media":   {"media", true},  // DELETE /api/admin/content/media
+		"get_menu":       {"pages", false}, // GET /api/content/menu
+		"get_seo_file":   {"seo", false},   // GET /api/admin/content/seo/{name}
+		"save_seo_file":  {"seo", true},    // PUT /api/admin/content/seo/{name}
+		"reset_seo_file": {"seo", true},    // DELETE /api/admin/content/seo/{name}
 	}
 
 	// Every REST route must have an MCP entry
@@ -51,7 +54,7 @@ func TestMCPPolicyParity(t *testing.T) {
 
 // TestMCPPolicyMapScope values are valid.
 func TestMCPPolicyMapValid(t *testing.T) {
-	validResources := map[string]bool{"pages": true, "news": true, "media": true}
+	validResources := map[string]bool{"pages": true, "news": true, "media": true, "seo": true}
 	for name, pc := range mcpPolicyMap {
 		if !validResources[pc.resource] {
 			t.Errorf("tool %q: invalid resource %q", name, pc.resource)

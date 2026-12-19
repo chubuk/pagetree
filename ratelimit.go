@@ -9,8 +9,8 @@ import (
 const (
 	defaultRPS   = 10
 	defaultBurst = 30
-	uploadPerMin = 2
-	uploadBurst  = 2
+	uploadPerMin = 20
+	uploadBurst  = 20
 )
 
 type rlBucket struct {

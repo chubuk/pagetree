@@ -276,21 +276,48 @@ func (s *Store) WritePage(rel string, md []byte, meta *PageMeta) error {
 }
 
 // DeletePage removes .md, .json, and <name>_media/ (triple).
+// rel must end with .md — иначе пути вне скоупа страниц (section.json, тема,
+// произвольные файлы) были бы доступны под pages-политикой ключа.
+// Удаление идемпотентно: отсутствующие части не считаются ошибкой; реальный
+// фейл удаления существующего файла возвращает error (никогда не «ok при
+// живых файлах»).
 func (s *Store) DeletePage(rel string) error {
 	rel, err := s.guard(rel)
 	if err != nil {
 		return err
 	}
+	if !strings.HasSuffix(rel, ".md") {
+		return fmt.Errorf("path %q must end with .md", rel)
+	}
 	base := strings.TrimSuffix(rel, ".md")
-	abs := filepath.Join(s.root, filepath.FromSlash(rel))
-	_ = os.Remove(abs) // .md
-	_ = os.Remove(filepath.Join(s.root, filepath.FromSlash(base+".json")))
-	_ = os.RemoveAll(filepath.Join(s.root, filepath.FromSlash(base+"_media")))
+	parts := []string{
+		filepath.Join(s.root, filepath.FromSlash(rel)),           // .md
+		filepath.Join(s.root, filepath.FromSlash(base+".json")),  // .json
+		filepath.Join(s.root, filepath.FromSlash(base+"_media")), // *_media/
+	}
+	var errs []string
+	for i, p := range parts {
+		var err error
+		if i == len(parts)-1 {
+			err = os.RemoveAll(p)
+		} else {
+			err = os.Remove(p)
+		}
+		if err != nil && !os.IsNotExist(err) {
+			errs = append(errs, fmt.Sprintf("%s: %v", filepath.Base(p), err))
+		}
+	}
+	if len(errs) > 0 {
+		return fmt.Errorf("delete failed: %s", strings.Join(errs, "; "))
+	}
 	s.notifyChange()
 	return nil
 }
 
 // RenamePage moves .md, .json, and <name>_media/ to a new path (triple).
+// Опциональные части двигаются ДО .md (обратимое до необратимого); движение
+// опциональной части идемпотентно по отсутствию источника, фейл существующей —
+// error до переименования .md.
 func (s *Store) RenamePage(oldRel, newRel string) error {
 	oldRel, err := s.guard(oldRel)
 	if err != nil {
@@ -300,30 +327,38 @@ func (s *Store) RenamePage(oldRel, newRel string) error {
 	if err != nil {
 		return err
 	}
+	if !strings.HasSuffix(oldRel, ".md") {
+		return fmt.Errorf("old path %q must end with .md", oldRel)
+	}
 	if !strings.HasSuffix(newRel, ".md") {
 		return fmt.Errorf("new path %q must end with .md", newRel)
 	}
 	oldBase := strings.TrimSuffix(oldRel, ".md")
 	newBase := strings.TrimSuffix(newRel, ".md")
-	oldAbs := filepath.Join(s.root, filepath.FromSlash(oldRel))
-	newAbs := filepath.Join(s.root, filepath.FromSlash(newRel))
+	root := s.root
+	oldAbs := filepath.Join(root, filepath.FromSlash(oldRel))
+	newAbs := filepath.Join(root, filepath.FromSlash(newRel))
 
 	if err := os.MkdirAll(filepath.Dir(newAbs), 0o755); err != nil {
 		return fmt.Errorf("mkdir: %w", err)
 	}
 	s.ensureSectionDirs(newRel)
-	// Move .md
+	// Optional parts first: fail here leaves .md in place (retry-safe).
+	pairs := [][2]string{
+		{filepath.Join(root, filepath.FromSlash(oldBase+".json")), filepath.Join(root, filepath.FromSlash(newBase+".json"))},
+		{filepath.Join(root, filepath.FromSlash(oldBase+"_media")), filepath.Join(root, filepath.FromSlash(newBase+"_media"))},
+	}
+	for _, pr := range pairs {
+		if _, err := os.Lstat(pr[0]); os.IsNotExist(err) {
+			continue
+		}
+		if err := os.Rename(pr[0], pr[1]); err != nil {
+			return fmt.Errorf("rename %s: %w", filepath.Base(pr[0]), err)
+		}
+	}
 	if err := os.Rename(oldAbs, newAbs); err != nil {
 		return fmt.Errorf("rename md: %w", err)
 	}
-	// Move .json
-	oldJSON := filepath.Join(s.root, filepath.FromSlash(oldBase+".json"))
-	newJSON := filepath.Join(s.root, filepath.FromSlash(newBase+".json"))
-	_ = os.Rename(oldJSON, newJSON) // optional file
-	// Move _media/
-	oldMedia := filepath.Join(s.root, filepath.FromSlash(oldBase+"_media"))
-	newMedia := filepath.Join(s.root, filepath.FromSlash(newBase+"_media"))
-	_ = os.Rename(oldMedia, newMedia) // optional dir
 	s.notifyChange()
 	return nil
 }

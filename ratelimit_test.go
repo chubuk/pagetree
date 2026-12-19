@@ -37,17 +37,20 @@ func TestRateLimiterUploadClass(t *testing.T) {
 	clock := time.Unix(1000, 0)
 	rl.now = func() time.Time { return clock }
 
-	if !rl.allow("k1", "upload") || !rl.allow("k1", "upload") {
-		t.Fatal("burst upload = 2 должен пропускать 2 запроса")
+	// burst 20: rapid-fire 20 подряд — все ok
+	for i := 0; i < 20; i++ {
+		if !rl.allow("k1", "upload") {
+			t.Fatalf("rapid-fire %d из 20 отклонён (burst upload = 20)", i+1)
+		}
 	}
 	if rl.allow("k1", "upload") {
-		t.Error("третий upload должен быть отклонён")
+		t.Error("21-й rapid-fire upload должен быть отклонён (429)")
 	}
 	// Обычный класс не тронут
 	if !rl.allow("k1", "default") {
 		t.Error("default-класс имеет отдельный бюджет")
 	}
-	// Через минуту токены восстановлены
+	// Через минуту токены восстановлены (refill 20/мин)
 	clock = clock.Add(time.Minute)
 	if !rl.allow("k1", "upload") {
 		t.Error("после минуты upload снова должен проходить")

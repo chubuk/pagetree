@@ -17,7 +17,7 @@ import (
 func main() {
     engine, _ := pagetree.New(pagetree.Config{
         Root:     "./content",   // pages/, news/, media/
-        DataDir:  "./data",      // keys.json, robots.txt
+        DataDir:  "./data",      // keys.json, robots.txt, llms.txt (SEO-override)
         SiteURL:  "https://site.ru",
         SiteName: "MCP IS",      // бренд в шапке/подвале сайта (по умолчанию — хост SiteURL)
         Renderer: myMDRenderer,  // любая реализация pagetree.Renderer
@@ -163,7 +163,7 @@ key, raw, _ := engine.KeyStore().GenerateKey("agent", pagetree.KeyPolicy{
 
 ## SEO
 
-Автоматически в `<head>`: title, description, robots, canonical, Open Graph, Twitter Card, JSON-LD (Article + BreadcrumbList), `<link rel="alternate" type="text/markdown">`. Плюс `sitemap.xml`, `llms.txt`, `robots.txt`. Подробнее: [docs/SEO.md](docs/SEO.md)
+Автоматически в `<head>`: title, description, robots, canonical, Open Graph, Twitter Card, JSON-LD (Article + BreadcrumbList), `<link rel="alternate" type="text/markdown">`. Плюс `sitemap.xml`, `llms.txt` (с override-файлом в DataDir), `robots.txt` (дефолт или override). Подробнее: [docs/SEO.md](docs/SEO.md)
 
 ## Безопасность
 

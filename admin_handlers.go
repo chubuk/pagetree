@@ -2,6 +2,7 @@ package pagetree
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -10,6 +11,20 @@ import (
 	"path/filepath"
 	"strings"
 )
+
+// agentJSONLimit — cap тела JSON-запросов Agent API (upload — исключение со
+// своим 20MB капом внутри adminUpload).
+const agentJSONLimit int64 = 2 << 20
+
+// jsonDecodeErr маппит ошибку декода: переполнение body-cap → 413, остальное → 400.
+func jsonDecodeErr(w http.ResponseWriter, err error) {
+	var mbe *http.MaxBytesError
+	if errors.As(err, &mbe) {
+		jsonError(w, fmt.Sprintf("тело запроса превышает лимит %d байт", mbe.Limit), http.StatusRequestEntityTooLarge)
+		return
+	}
+	jsonError(w, "невалидный JSON-запрос", http.StatusBadRequest)
+}
 
 // --- Admin: Content CRUD (consumer wraps with auth) ---
 
@@ -82,6 +97,20 @@ func (e *Engine) adminReadFile(w http.ResponseWriter, r *http.Request) {
 	if !guardPaths(w, r, clean) {
 		return
 	}
+	// Unified read: путь без расширения → страница целиком (md + sidecar),
+	// формат 1:1 с MCP get_page. Пути с .md/.json — прежнее сырое чтение файла.
+	if !strings.HasSuffix(clean, ".md") && !strings.HasSuffix(clean, ".json") {
+		if p, err := e.store.ReadPage(clean + ".md"); err == nil {
+			result := map[string]any{
+				"path":     p.Path,
+				"url":      p.URL,
+				"markdown": string(p.Markdown),
+				"meta":     p.Meta,
+			}
+			jsonOK(w, result)
+			return
+		}
+	}
 	data, err := os.ReadFile(filepath.Join(e.store.root, filepath.FromSlash(clean)))
 	if err != nil {
 		jsonError(w, "файл не найден", http.StatusNotFound)
@@ -109,7 +138,7 @@ func (e *Engine) adminWritePage(w http.ResponseWriter, r *http.Request) {
 		JSON json.RawMessage `json:"json"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, "невалидный JSON-запрос", http.StatusBadRequest)
+		jsonDecodeErr(w, err)
 		return
 	}
 	if req.Path == "" {
@@ -142,7 +171,7 @@ func (e *Engine) adminWriteSection(w http.ResponseWriter, r *http.Request) {
 		JSON json.RawMessage `json:"json"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		jsonError(w, "невалидный JSON-запрос", http.StatusBadRequest)
+		jsonDecodeErr(w, err)
 		return
 	}
 	if req.Path == "" {
@@ -164,9 +193,12 @@ func (e *Engine) adminWriteSection(w http.ResponseWriter, r *http.Request) {
 }
 
 // adminDeletePage deletes md+json+_media (triple).
-// DELETE /api/admin/content/page?path=pages/about.md
+// DELETE /api/admin/content/page?path=pages/about.md  (или DELETE /pages/{path...} — сегмент)
 func (e *Engine) adminDeletePage(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Query().Get("path")
+	if path == "" {
+		path = r.PathValue("path")
+	}
 	if path == "" {
 		jsonError(w, "path обязателен", http.StatusBadRequest)
 		return
@@ -267,9 +299,12 @@ func (e *Engine) adminListMedia(w http.ResponseWriter, r *http.Request) {
 }
 
 // adminDeleteMedia deletes a media file.
-// DELETE /api/admin/content/media?path=media/photo.jpg
+// DELETE /api/admin/content/media?path=media/photo.jpg  (или DELETE /media/{path...} — сегмент)
 func (e *Engine) adminDeleteMedia(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Query().Get("path")
+	if path == "" {
+		path = r.PathValue("path")
+	}
 	if path == "" {
 		jsonError(w, "path обязателен", http.StatusBadRequest)
 		return
@@ -427,24 +462,101 @@ func (e *Engine) adminDeleteKey(w http.ResponseWriter, r *http.Request) {
 
 // --- Agent API (under KeyAuth) ---
 
+// adminGetSection reads section.json of a directory (defaults if absent).
+// GET /api/agent/v1/section/{path...}  (или ?path=pages/docs)
+func (e *Engine) adminGetSection(w http.ResponseWriter, r *http.Request) {
+	secPath := r.URL.Query().Get("path")
+	if secPath == "" {
+		secPath = r.PathValue("path")
+	}
+	secPath = strings.Trim(secPath, "/")
+	if secPath == "" {
+		jsonError(w, "path обязателен", http.StatusBadRequest)
+		return
+	}
+	if !guardPaths(w, r, secPath) {
+		return
+	}
+	sec, err := e.store.ReadSection(secPath)
+	if err != nil {
+		jsonError(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	jsonOK(w, map[string]any{"path": secPath, "json": sec})
+}
+
+// adminPutSection writes section.json of a directory.
+// PUT /api/agent/v1/section/{path...}  body: {"json":{"title":"...","order":1,"menu":true}}
+func (e *Engine) adminPutSection(w http.ResponseWriter, r *http.Request) {
+	secPath := r.URL.Query().Get("path")
+	if secPath == "" {
+		secPath = r.PathValue("path")
+	}
+	secPath = strings.Trim(secPath, "/")
+	if secPath == "" {
+		jsonError(w, "path обязателен", http.StatusBadRequest)
+		return
+	}
+	var req struct {
+		JSON json.RawMessage `json:"json"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		jsonDecodeErr(w, err)
+		return
+	}
+	sec := &SectionMeta{}
+	if len(req.JSON) > 0 {
+		if err := json.Unmarshal(req.JSON, sec); err != nil {
+			jsonError(w, "невалидный JSON секции: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+	}
+	if err := e.store.WriteSection(secPath, sec); err != nil {
+		jsonError(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	jsonOK(w, map[string]any{"ok": true, "path": secPath})
+}
+
 func (e *Engine) agentAPI() http.Handler {
 	mux := http.NewServeMux()
 	// Pages (read)
 	mux.Handle("GET /pages", e.KeyAuthMW("pages", false)(http.HandlerFunc(e.adminList)))
 	mux.Handle("GET /pages/{path...}", e.KeyAuthMW("pages", false)(http.HandlerFunc(e.adminReadFile)))
-	// Pages (write)
-	mux.Handle("PUT /pages/{path...}", e.KeyAuthMW("pages", true)(http.HandlerFunc(e.adminWritePage)))
+	// Pages (write) — body cap 2MB + 413
+	mux.Handle("PUT /pages/{path...}", e.KeyAuthMW("pages", true)(e.agentBodyCap(http.HandlerFunc(e.adminWritePage))))
 	mux.Handle("DELETE /pages/{path...}", e.KeyAuthMW("pages", true)(http.HandlerFunc(e.adminDeletePage)))
 	// News
 	mux.Handle("GET /news", e.KeyAuthMW("news", false)(http.HandlerFunc(e.adminList)))
 	mux.Handle("GET /news/{path...}", e.KeyAuthMW("news", false)(http.HandlerFunc(e.adminReadFile)))
-	mux.Handle("PUT /news/{path...}", e.KeyAuthMW("news", true)(http.HandlerFunc(e.adminWritePage)))
+	mux.Handle("PUT /news/{path...}", e.KeyAuthMW("news", true)(e.agentBodyCap(http.HandlerFunc(e.adminWritePage))))
 	mux.Handle("DELETE /news/{path...}", e.KeyAuthMW("news", true)(http.HandlerFunc(e.adminDeletePage)))
+	// Sections (динамический ресурс по префиксу пути + path-скоуп)
+	mux.Handle("GET /section/{path...}", e.KeyAuthMWPath(false)(http.HandlerFunc(e.adminGetSection)))
+	mux.Handle("PUT /section/{path...}", e.KeyAuthMWPath(true)(e.agentBodyCap(http.HandlerFunc(e.adminPutSection))))
+	// Media parity с MCP (upload ниже — со своим 20MB капом)
+	mux.Handle("GET /media", e.KeyAuthMW("media", false)(http.HandlerFunc(e.adminListMedia)))
+	mux.Handle("DELETE /media/{path...}", e.KeyAuthMW("media", true)(http.HandlerFunc(e.adminDeleteMedia)))
+	mux.Handle("DELETE /media", e.KeyAuthMW("media", true)(http.HandlerFunc(e.adminDeleteMedia)))
 	// Upload
 	mux.Handle("POST /upload", e.KeyAuthMW("media", true)(http.HandlerFunc(e.adminUpload)))
 	// Menu (read)
 	mux.Handle("GET /menu", e.KeyAuthMW("pages", false)(http.HandlerFunc(e.menuHandler().ServeHTTP)))
+	// SEO files (robots.txt, llms.txt — allowlist)
+	mux.Handle("GET /seo", e.KeyAuthMW("seo", false)(http.HandlerFunc(e.seoListHandler)))
+	mux.Handle("GET /seo/{name}", e.KeyAuthMW("seo", false)(http.HandlerFunc(e.seoFileHandler)))
+	mux.Handle("PUT /seo/{name}", e.KeyAuthMW("seo", true)(e.agentBodyCap(http.HandlerFunc(e.seoSaveHandler))))
+	mux.Handle("DELETE /seo/{name}", e.KeyAuthMW("seo", true)(http.HandlerFunc(e.seoResetHandler)))
 	return mux
+}
+
+// agentBodyCap ставит 2MB-лимит на тело JSON-запроса (413 отдаёт jsonDecodeErr
+// в хендлере); POST /upload не оборачивается — у него свой 20MB кап.
+func (e *Engine) agentBodyCap(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, agentJSONLimit)
+		next.ServeHTTP(w, r)
+	})
 }
 
 // --- Admin UI (embedded assets) ---
